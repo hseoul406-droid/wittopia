@@ -1,21 +1,6 @@
 import type { Metadata } from "next";
-import { Be_Vietnam_Pro, Oswald } from "next/font/google";
 import "katex/dist/katex.min.css";
 import "./globals.css";
-
-const beVietnamPro = Be_Vietnam_Pro({
-  subsets: ["vietnamese", "latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-be-vietnam-pro",
-  display: "swap",
-});
-
-const oswald = Oswald({
-  subsets: ["vietnamese", "latin"],
-  weight: ["500", "600", "700"],
-  variable: "--font-oswald",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   title: "WITTOPIA — Trắc Nghiệm & Quản Lý Điểm",
@@ -28,7 +13,19 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="vi" className={`${beVietnamPro.variable} ${oswald.variable}`}>
+    <html lang="vi">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossOrigin="anonymous"
+        />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap"
+          rel="stylesheet"
+        />
+      </head>
       <body className="font-sans antialiased selection:bg-[#043F41] selection:text-[#EDF4F3]">
         {children}
       </body>
