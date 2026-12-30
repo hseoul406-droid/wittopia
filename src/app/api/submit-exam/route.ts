@@ -33,6 +33,7 @@ export async function POST(request: Request) {
     flaggedIds?: string[];
     durationSeconds?: number;
     tabLeaves?: number;
+    maxStreak?: number;
   };
 
   try {
@@ -56,6 +57,7 @@ export async function POST(request: Request) {
   const flaggedIds = Array.isArray(body.flaggedIds) ? body.flaggedIds : [];
   const safeDuration = Math.max(1, Math.floor(Number(body.durationSeconds ?? 1)));
   const incomingTabLeaves = Math.max(0, Math.floor(Number(body.tabLeaves ?? 0)));
+  const incomingMaxStreak = Math.max(0, Math.floor(Number(body.maxStreak ?? 0)));
 
   if (isSupabaseConfigured()) {
     const admin = createSupabaseAdminClient();
@@ -159,22 +161,36 @@ export async function POST(request: Request) {
     let finalSubmissionRow = existingSub;
 
     if (existingSub.status === "in_progress") {
-      const { data: updated, error: updateErr } = await admin
+      const baseUpdate = {
+        status: "submitted",
+        answers: effectiveAnswers,
+        flagged_ids: flaggedIds,
+        correct_count: fullCorrectCount,
+        total_questions: questionRows.length,
+        score,
+        duration_seconds: safeDuration,
+        tab_leaves: finalTabLeaves,
+        submitted_at: new Date().toISOString(),
+      };
+
+      let { data: updated, error: updateErr } = await admin
         .from("submissions")
-        .update({
-          status: "submitted",
-          answers: effectiveAnswers,
-          flagged_ids: flaggedIds,
-          correct_count: fullCorrectCount,
-          total_questions: questionRows.length,
-          score,
-          duration_seconds: safeDuration,
-          tab_leaves: finalTabLeaves,
-          submitted_at: new Date().toISOString(),
-        })
+        .update({ ...baseUpdate, max_streak: incomingMaxStreak })
         .eq("id", submissionId)
         .select("*")
         .single();
+
+      // Graceful fallback if `max_streak` column hasn't been added yet
+      if (updateErr?.code === "42703") {
+        const retry = await admin
+          .from("submissions")
+          .update(baseUpdate)
+          .eq("id", submissionId)
+          .select("*")
+          .single();
+        updated = retry.data;
+        updateErr = retry.error;
+      }
 
       if (updateErr || !updated) {
         return NextResponse.json({ error: "LỖI CHẤM ĐIỂM" }, { status: 500 });
@@ -182,19 +198,47 @@ export async function POST(request: Request) {
       finalSubmissionRow = updated as DbSubmissionRow;
     }
 
-    const { data: peerRows } = await admin
-      .from("submissions")
-      .select("id, score, duration_seconds")
-      .eq("exam_id", examId)
-      .eq("status", "submitted");
+    let rank = 0;
+    if (typedExam.public_leaderboard) {
+      const { data: peerRows } = await admin
+        .from("submissions")
+        .select("id, student_uid, score, duration_seconds, started_at, submitted_at")
+        .eq("exam_id", examId)
+        .eq("status", "submitted");
 
-    const sortedPeers = (peerRows ?? []).sort((a, b) => {
-      const diff = Number(b.score) - Number(a.score);
-      if (diff !== 0) return diff;
-      return Number(a.duration_seconds) - Number(b.duration_seconds);
-    });
-    const rankIdx = sortedPeers.findIndex((p) => p.id === finalSubmissionRow.id);
-    const rank = rankIdx >= 0 ? rankIdx + 1 : sortedPeers.length + 1;
+      // Anti-farming: rank only each student's FIRST official submitted attempt
+      const firstByStudent = new Map<
+        string,
+        { id: string; score: number; durationSeconds: number; ts: number }
+      >();
+      for (const p of peerRows ?? []) {
+        const ts = Date.parse(p.submitted_at || p.started_at || "") || 0;
+        const key = p.student_uid || p.id;
+        const existing = firstByStudent.get(key);
+        if (!existing || ts < existing.ts) {
+          firstByStudent.set(key, {
+            id: p.id,
+            score: Number(p.score),
+            durationSeconds: Number(p.duration_seconds),
+            ts,
+          });
+        }
+      }
+
+      const sortedPeers = Array.from(firstByStudent.values()).sort((a, b) => {
+        const diff = b.score - a.score;
+        if (diff !== 0) return diff;
+        if (a.durationSeconds !== b.durationSeconds) {
+          return a.durationSeconds - b.durationSeconds;
+        }
+        return a.ts - b.ts;
+      });
+      const myFirst = firstByStudent.get(finalSubmissionRow.student_uid);
+      const rankIdx = sortedPeers.findIndex(
+        (p) => p.id === (myFirst?.id ?? finalSubmissionRow.id)
+      );
+      rank = rankIdx >= 0 ? rankIdx + 1 : 0;
+    }
 
     const payload: SubmitExamResult = {
       submission: mapDbSubmission(finalSubmissionRow),
@@ -263,16 +307,31 @@ export async function POST(request: Request) {
     sub.score = Math.round((totalEarnedCredit / total) * 1000) / 100;
     sub.durationSeconds = safeDuration;
     sub.tabLeaves = Math.max(sub.tabLeaves, incomingTabLeaves);
+    sub.maxStreak = Math.max(sub.maxStreak ?? 0, incomingMaxStreak);
     sub.submittedAt = new Date().toISOString();
   }
 
-  const peers = store.submissions
-    .filter((s) => s.examId === examId && s.status === "submitted")
-    .sort((a, b) =>
+  let rank = 0;
+  if (exam.settings.publicLeaderboard) {
+    const firstByStudent = new Map<string, (typeof store.submissions)[number]>();
+    for (const s of store.submissions) {
+      if (s.examId !== examId || s.status !== "submitted") continue;
+      const existing = firstByStudent.get(s.studentUid);
+      const sTs = Date.parse(s.submittedAt || s.startedAt) || 0;
+      const eTs = existing
+        ? Date.parse(existing.submittedAt || existing.startedAt) || 0
+        : Infinity;
+      if (!existing || sTs < eTs) {
+        firstByStudent.set(s.studentUid, s);
+      }
+    }
+    const peers = Array.from(firstByStudent.values()).sort((a, b) =>
       b.score !== a.score ? b.score - a.score : a.durationSeconds - b.durationSeconds
     );
-  const rankIdx = peers.findIndex((p) => p.id === sub.id);
-  const rank = rankIdx >= 0 ? rankIdx + 1 : peers.length + 1;
+    const myFirst = firstByStudent.get(sub.studentUid);
+    const rankIdx = peers.findIndex((p) => p.id === (myFirst?.id ?? sub.id));
+    rank = rankIdx >= 0 ? rankIdx + 1 : 0;
+  }
 
   const payload: SubmitExamResult = {
     submission: sub,

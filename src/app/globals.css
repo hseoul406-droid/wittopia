@@ -11,14 +11,375 @@
   --font-display: "Oswald", ui-sans-serif, system-ui, sans-serif;
 }
 
-:root {
-  --quzia-canvas: #E3EEEC;
-  --quzia-surface: #043F41;
-  --quzia-surface-2: #064C4F;
-  --quzia-card: #EDF4F3;
-  --quzia-card-bright: #F5FAFA;
-  --quzia-line: rgba(255, 255, 255, 0.35);
+/* ==========================================================================
+   WITTOPIA THEME TOKENS
+   4 Modes: [classic | liquid] × [light | dark] + [data-lite="true"]
+   ========================================================================== */
+
+:root,
+html[data-theme="classic"][data-mode="light"] {
+  --wt-bg-base: #E3EEEC;
+  --wt-bg-gradient:
+    radial-gradient(circle at 12% 10%, rgba(255, 255, 255, 0.55) 0%, transparent 42%),
+    radial-gradient(circle at 86% 24%, rgba(6, 76, 79, 0.06) 0%, transparent 45%),
+    linear-gradient(155deg, #E8F2F0 0%, #E3EEEC 48%, #DAE8E6 100%);
+  --wt-ink: #043F41;
+  --wt-ink-muted: rgba(4, 63, 65, 0.65);
+
+  --wt-nav-bg: #043F41;
+  --wt-nav-border: rgba(255, 255, 255, 0.18);
+  --wt-nav-blur: none;
+
+  --wt-surface-bg: linear-gradient(135deg, #043F41 0%, #054649 52%, #033234 100%);
+  --wt-surface-solid: #043F41;
+  --wt-surface-border: rgba(255, 255, 255, 0.25);
+  --wt-surface-blur: none;
+  --wt-surface-sheen: none;
+
+  --wt-card-bg: linear-gradient(135deg, #F5FAFA 0%, #E9F3F1 100%);
+  --wt-card-border: rgba(4, 63, 65, 0.1);
+  --wt-card-blur: none;
+  --wt-card-sheen: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  --wt-card-text: #043F41;
+  --wt-card-muted: rgba(4, 63, 65, 0.62);
+
+  --wt-tile-bg: rgba(255, 255, 255, 0.92);
+  --wt-tile-hover: #FFFFFF;
+  --wt-tile-border: rgba(4, 63, 65, 0.14);
+  --wt-tile-active-bg: #043F41;
+  --wt-tile-active-text: #F5FAFA;
+
+  --wt-input-bg: #FFFFFF;
+  --wt-input-border: rgba(4, 63, 65, 0.16);
+  --wt-input-text: #043F41;
+  --wt-input-placeholder: rgba(4, 63, 65, 0.42);
+
+  --wt-row-bg: #F2F8F7;
+  --wt-row-border: rgba(255, 255, 255, 0.45);
+  --wt-chip-bg: #E3EEEC;
+  --wt-passage-bg: rgba(227, 238, 236, 0.85);
+  --wt-passage-border: #043F41;
+  --wt-ring-track: #D6E6E3;
+  --wt-ring-stroke: #043F41;
+  --wt-mobile-bar-bg: rgba(4, 63, 65, 0.96);
+  --wt-mobile-bar-border: rgba(255, 255, 255, 0.2);
 }
+
+html[data-theme="classic"][data-mode="dark"] {
+  --wt-bg-base: #071718;
+  --wt-bg-gradient:
+    radial-gradient(circle at 18% 12%, rgba(45, 212, 191, 0.08) 0%, transparent 44%),
+    radial-gradient(circle at 84% 28%, rgba(13, 148, 136, 0.09) 0%, transparent 48%),
+    linear-gradient(155deg, #091E20 0%, #071718 50%, #041112 100%);
+  --wt-ink: #EAF6F4;
+  --wt-ink-muted: rgba(196, 229, 224, 0.68);
+
+  --wt-nav-bg: #0A2B2D;
+  --wt-nav-border: rgba(94, 234, 212, 0.22);
+  --wt-nav-blur: none;
+
+  --wt-surface-bg: linear-gradient(135deg, #0B2E30 0%, #0D383A 52%, #061E20 100%);
+  --wt-surface-solid: #0B2E30;
+  --wt-surface-border: rgba(94, 234, 212, 0.22);
+  --wt-surface-blur: none;
+  --wt-surface-sheen: inset 0 1px 0 rgba(153, 246, 228, 0.14);
+
+  --wt-card-bg: linear-gradient(135deg, #102C2E 0%, #0C2325 100%);
+  --wt-card-border: rgba(94, 234, 212, 0.2);
+  --wt-card-blur: none;
+  --wt-card-sheen: inset 0 1px 0 rgba(153, 246, 228, 0.14);
+  --wt-card-text: #EDF8F6;
+  --wt-card-muted: rgba(194, 228, 223, 0.68);
+
+  --wt-tile-bg: rgba(18, 52, 54, 0.88);
+  --wt-tile-hover: rgba(24, 65, 68, 0.96);
+  --wt-tile-border: rgba(94, 234, 212, 0.2);
+  --wt-tile-active-bg: #2DD4BF;
+  --wt-tile-active-text: #042F31;
+
+  --wt-input-bg: rgba(7, 26, 28, 0.88);
+  --wt-input-border: rgba(94, 234, 212, 0.24);
+  --wt-input-text: #F2FAF9;
+  --wt-input-placeholder: rgba(178, 218, 213, 0.45);
+
+  --wt-row-bg: #102D2F;
+  --wt-row-border: rgba(94, 234, 212, 0.16);
+  --wt-chip-bg: rgba(45, 212, 191, 0.14);
+  --wt-passage-bg: rgba(7, 28, 30, 0.78);
+  --wt-passage-border: #2DD4BF;
+  --wt-ring-track: rgba(255, 255, 255, 0.12);
+  --wt-ring-stroke: #2DD4BF;
+  --wt-mobile-bar-bg: rgba(8, 33, 35, 0.96);
+  --wt-mobile-bar-border: rgba(94, 234, 212, 0.24);
+}
+
+html[data-theme="liquid"][data-mode="light"] {
+  --wt-bg-base: #D6ECE4;
+  --wt-bg-gradient: linear-gradient(165deg, #D9F2EC 0%, #C6E8D8 52%, #9ACEB2 100%);
+  --wt-ink: #053937;
+  --wt-ink-muted: rgba(5, 57, 55, 0.72);
+
+  --wt-nav-bg: rgba(10, 62, 54, 0.7);
+  --wt-nav-border: rgba(255, 255, 255, 0.46);
+  --wt-nav-blur: blur(22px) saturate(1.45);
+
+  --wt-surface-bg: linear-gradient(
+    145deg,
+    rgba(22, 92, 72, 0.62) 0%,
+    rgba(8, 66, 62, 0.72) 55%,
+    rgba(6, 52, 50, 0.78) 100%
+  );
+  --wt-surface-solid: rgba(11, 68, 60, 0.72);
+  --wt-surface-border: rgba(255, 255, 255, 0.54);
+  --wt-surface-blur: blur(20px) saturate(1.4);
+  --wt-surface-sheen: inset 0 1px 0 rgba(255, 255, 255, 0.52), inset 0 -1px 0 rgba(255, 255, 255, 0.14);
+
+  /* High-readability frosted scrim behind question & form cards */
+  --wt-card-bg: linear-gradient(
+    145deg,
+    rgba(252, 255, 254, 0.87) 0%,
+    rgba(239, 250, 246, 0.81) 100%
+  );
+  --wt-card-border: rgba(255, 255, 255, 0.78);
+  --wt-card-blur: blur(26px) saturate(1.55);
+  --wt-card-sheen: inset 0 1.5px 0 rgba(255, 255, 255, 0.85), inset 0 -1px 0 rgba(4, 63, 65, 0.06);
+  --wt-card-text: #043B3C;
+  --wt-card-muted: rgba(4, 59, 60, 0.66);
+
+  --wt-tile-bg: rgba(255, 255, 255, 0.78);
+  --wt-tile-hover: rgba(255, 255, 255, 0.96);
+  --wt-tile-border: rgba(255, 255, 255, 0.75);
+  --wt-tile-active-bg: #054442;
+  --wt-tile-active-text: #F5FAFA;
+
+  --wt-input-bg: rgba(255, 255, 255, 0.84);
+  --wt-input-border: rgba(255, 255, 255, 0.82);
+  --wt-input-text: #043B3C;
+  --wt-input-placeholder: rgba(4, 59, 60, 0.48);
+
+  --wt-row-bg: rgba(248, 253, 251, 0.84);
+  --wt-row-border: rgba(255, 255, 255, 0.72);
+  --wt-chip-bg: rgba(214, 238, 230, 0.78);
+  --wt-passage-bg: rgba(226, 244, 238, 0.8);
+  --wt-passage-border: #0A6356;
+  --wt-ring-track: rgba(4, 63, 65, 0.14);
+  --wt-ring-stroke: #054442;
+  --wt-mobile-bar-bg: rgba(9, 56, 50, 0.82);
+  --wt-mobile-bar-border: rgba(255, 255, 255, 0.36);
+}
+
+html[data-theme="liquid"][data-mode="dark"] {
+  --wt-bg-base: #031517;
+  --wt-bg-gradient: linear-gradient(165deg, #031316 0%, #07282B 52%, #0B3E3A 100%);
+  --wt-ink: #ECF8F6;
+  --wt-ink-muted: rgba(202, 236, 231, 0.72);
+
+  --wt-nav-bg: rgba(6, 27, 29, 0.72);
+  --wt-nav-border: rgba(153, 246, 228, 0.26);
+  --wt-nav-blur: blur(22px) saturate(1.35);
+
+  --wt-surface-bg: linear-gradient(
+    145deg,
+    rgba(8, 42, 43, 0.66) 0%,
+    rgba(5, 29, 32, 0.76) 55%,
+    rgba(3, 20, 22, 0.84) 100%
+  );
+  --wt-surface-solid: rgba(6, 31, 33, 0.74);
+  --wt-surface-border: rgba(153, 246, 228, 0.28);
+  --wt-surface-blur: blur(20px) saturate(1.35);
+  --wt-surface-sheen: inset 0 1px 0 rgba(153, 246, 228, 0.25), inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+
+  /* Smoked dark frosted glass with strong contrast for exam text */
+  --wt-card-bg: linear-gradient(
+    145deg,
+    rgba(9, 34, 36, 0.84) 0%,
+    rgba(5, 23, 25, 0.88) 100%
+  );
+  --wt-card-border: rgba(153, 246, 228, 0.26);
+  --wt-card-blur: blur(26px) saturate(1.4);
+  --wt-card-sheen: inset 0 1px 0 rgba(153, 246, 228, 0.24);
+  --wt-card-text: #EFFAF8;
+  --wt-card-muted: rgba(196, 232, 227, 0.7);
+
+  --wt-tile-bg: rgba(15, 48, 51, 0.72);
+  --wt-tile-hover: rgba(21, 63, 66, 0.9);
+  --wt-tile-border: rgba(153, 246, 228, 0.22);
+  --wt-tile-active-bg: #2DD4BF;
+  --wt-tile-active-text: #032628;
+
+  --wt-input-bg: rgba(4, 20, 22, 0.78);
+  --wt-input-border: rgba(153, 246, 228, 0.26);
+  --wt-input-text: #F2FAF9;
+  --wt-input-placeholder: rgba(176, 222, 216, 0.48);
+
+  --wt-row-bg: rgba(11, 39, 42, 0.82);
+  --wt-row-border: rgba(153, 246, 228, 0.2);
+  --wt-chip-bg: rgba(45, 212, 191, 0.16);
+  --wt-passage-bg: rgba(5, 24, 26, 0.78);
+  --wt-passage-border: #2DD4BF;
+  --wt-ring-track: rgba(255, 255, 255, 0.14);
+  --wt-ring-stroke: #2DD4BF;
+  --wt-mobile-bar-bg: rgba(5, 25, 27, 0.86);
+  --wt-mobile-bar-border: rgba(153, 246, 228, 0.26);
+}
+
+/* ==========================================================================
+   SEASONAL THEME: CHRISTMAS (NOEL) — WINTER FROST (LIGHT) & COZY NIGHT (DARK)
+   High contrast exam text with pine evergreen, soft berry red & warm gold
+   ========================================================================== */
+
+html[data-theme="christmas"][data-mode="light"] {
+  --wt-bg-base: #DCEBE8;
+  --wt-bg-gradient: linear-gradient(168deg, #EEF6F8 0%, #DAEAE6 50%, #C6DED8 100%);
+  --wt-ink: #103724;
+  --wt-ink-muted: rgba(16, 55, 36, 0.72);
+
+  --wt-nav-bg: rgba(20, 83, 45, 0.86);
+  --wt-nav-border: rgba(255, 255, 255, 0.56);
+  --wt-nav-blur: blur(20px) saturate(1.35);
+
+  --wt-surface-bg: linear-gradient(
+    145deg,
+    rgba(20, 83, 45, 0.84) 0%,
+    rgba(17, 66, 38, 0.89) 58%,
+    rgba(127, 29, 29, 0.78) 100%
+  );
+  --wt-surface-solid: rgba(20, 83, 45, 0.88);
+  --wt-surface-border: rgba(255, 255, 255, 0.62);
+  --wt-surface-blur: blur(20px) saturate(1.35);
+  --wt-surface-sheen: inset 0 1.5px 0 rgba(255, 255, 255, 0.62), inset 0 -1px 0 rgba(255, 255, 255, 0.16);
+
+  /* Luminous frosted snow-glass cards with ultra-crisp pine ink */
+  --wt-card-bg: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.91) 0%,
+    rgba(241, 249, 247, 0.86) 100%
+  );
+  --wt-card-border: rgba(255, 255, 255, 0.9);
+  --wt-card-blur: blur(24px) saturate(1.45);
+  --wt-card-sheen: inset 0 1.5px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(20, 83, 45, 0.08);
+  --wt-card-text: #103724;
+  --wt-card-muted: rgba(16, 55, 36, 0.68);
+
+  --wt-tile-bg: rgba(255, 255, 255, 0.84);
+  --wt-tile-hover: #FFFFFF;
+  --wt-tile-border: rgba(20, 83, 45, 0.16);
+  --wt-tile-active-bg: #14532D;
+  --wt-tile-active-text: #F8FAFC;
+
+  --wt-input-bg: rgba(255, 255, 255, 0.9);
+  --wt-input-border: rgba(20, 83, 45, 0.18);
+  --wt-input-text: #103724;
+  --wt-input-placeholder: rgba(16, 55, 36, 0.48);
+
+  --wt-row-bg: rgba(251, 254, 253, 0.88);
+  --wt-row-border: rgba(255, 255, 255, 0.82);
+  --wt-chip-bg: rgba(218, 238, 230, 0.82);
+  --wt-passage-bg: rgba(244, 239, 239, 0.85);
+  --wt-passage-border: #B91C1C;
+  --wt-ring-track: rgba(20, 83, 45, 0.14);
+  --wt-ring-stroke: #B91C1C;
+  --wt-mobile-bar-bg: rgba(20, 83, 45, 0.9);
+  --wt-mobile-bar-border: rgba(255, 255, 255, 0.42);
+}
+
+html[data-theme="christmas"][data-mode="dark"] {
+  --wt-bg-base: #071A12;
+  --wt-bg-gradient: linear-gradient(168deg, #06150E 0%, #0B261A 52%, #162B20 100%);
+  --wt-ink: #F4FAF6;
+  --wt-ink-muted: rgba(218, 236, 226, 0.76);
+
+  --wt-nav-bg: rgba(12, 42, 28, 0.8);
+  --wt-nav-border: rgba(251, 191, 36, 0.34);
+  --wt-nav-blur: blur(22px) saturate(1.35);
+
+  --wt-surface-bg: linear-gradient(
+    145deg,
+    rgba(16, 52, 34, 0.78) 0%,
+    rgba(11, 36, 24, 0.84) 58%,
+    rgba(96, 20, 30, 0.72) 100%
+  );
+  --wt-surface-solid: rgba(12, 40, 26, 0.84);
+  --wt-surface-border: rgba(251, 191, 36, 0.32);
+  --wt-surface-blur: blur(20px) saturate(1.35);
+  --wt-surface-sheen: inset 0 1px 0 rgba(254, 240, 138, 0.24), inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+
+  /* Smoked dark pine glass with warm high-contrast text */
+  --wt-card-bg: linear-gradient(
+    145deg,
+    rgba(15, 42, 29, 0.88) 0%,
+    rgba(10, 29, 20, 0.92) 100%
+  );
+  --wt-card-border: rgba(251, 191, 36, 0.28);
+  --wt-card-blur: blur(24px) saturate(1.35);
+  --wt-card-sheen: inset 0 1px 0 rgba(254, 240, 138, 0.2);
+  --wt-card-text: #F7FBF8;
+  --wt-card-muted: rgba(219, 236, 226, 0.74);
+
+  --wt-tile-bg: rgba(21, 56, 39, 0.78);
+  --wt-tile-hover: rgba(28, 72, 50, 0.92);
+  --wt-tile-border: rgba(251, 191, 36, 0.22);
+  --wt-tile-active-bg: #FBBF24;
+  --wt-tile-active-text: #14281D;
+
+  --wt-input-bg: rgba(8, 24, 16, 0.84);
+  --wt-input-border: rgba(251, 191, 36, 0.26);
+  --wt-input-text: #F7FBF8;
+  --wt-input-placeholder: rgba(214, 232, 222, 0.48);
+
+  --wt-row-bg: rgba(16, 46, 31, 0.86);
+  --wt-row-border: rgba(251, 191, 36, 0.2);
+  --wt-chip-bg: rgba(251, 191, 36, 0.14);
+  --wt-passage-bg: rgba(10, 30, 20, 0.82);
+  --wt-passage-border: #FBBF24;
+  --wt-ring-track: rgba(255, 255, 255, 0.14);
+  --wt-ring-stroke: #FBBF24;
+  --wt-mobile-bar-bg: rgba(10, 34, 22, 0.92);
+  --wt-mobile-bar-border: rgba(251, 191, 36, 0.3);
+}
+
+/* Lite mode override: disables heavy backdrop-blur & boosts opacity for low-end devices */
+html[data-lite="true"] {
+  --wt-nav-blur: none;
+  --wt-surface-blur: none;
+  --wt-card-blur: none;
+}
+
+html[data-theme="christmas"][data-mode="light"][data-lite="true"] {
+  --wt-nav-bg: rgba(20, 83, 45, 0.97);
+  --wt-surface-bg: linear-gradient(145deg, rgba(20, 83, 45, 0.96), rgba(110, 28, 32, 0.94));
+  --wt-card-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.98), rgba(242, 249, 247, 0.97));
+  --wt-row-bg: rgba(252, 255, 254, 0.97);
+  --wt-mobile-bar-bg: rgba(20, 83, 45, 0.98);
+}
+
+html[data-theme="christmas"][data-mode="dark"][data-lite="true"] {
+  --wt-nav-bg: rgba(12, 42, 28, 0.98);
+  --wt-surface-bg: linear-gradient(145deg, rgba(16, 52, 34, 0.97), rgba(82, 20, 28, 0.95));
+  --wt-card-bg: linear-gradient(145deg, rgba(15, 42, 29, 0.98), rgba(10, 29, 20, 0.98));
+  --wt-row-bg: rgba(16, 46, 31, 0.97);
+  --wt-mobile-bar-bg: rgba(10, 34, 22, 0.98);
+}
+
+html[data-theme="liquid"][data-mode="light"][data-lite="true"] {
+  --wt-nav-bg: rgba(10, 62, 54, 0.95);
+  --wt-surface-bg: linear-gradient(145deg, rgba(16, 82, 68, 0.94), rgba(6, 54, 52, 0.96));
+  --wt-card-bg: linear-gradient(145deg, rgba(252, 255, 254, 0.97), rgba(239, 250, 246, 0.96));
+  --wt-row-bg: rgba(248, 253, 251, 0.96);
+  --wt-mobile-bar-bg: rgba(9, 56, 50, 0.97);
+}
+
+html[data-theme="liquid"][data-mode="dark"][data-lite="true"] {
+  --wt-nav-bg: rgba(6, 27, 29, 0.96);
+  --wt-surface-bg: linear-gradient(145deg, rgba(8, 42, 43, 0.95), rgba(3, 20, 22, 0.97));
+  --wt-card-bg: linear-gradient(145deg, rgba(9, 34, 36, 0.97), rgba(5, 23, 25, 0.97));
+  --wt-row-bg: rgba(11, 39, 42, 0.96);
+  --wt-mobile-bar-bg: rgba(5, 25, 27, 0.98);
+}
+
+/* ==========================================================================
+   BASE STYLES & SAFE AREA
+   ========================================================================== */
 
 * {
   box-sizing: border-box;
@@ -26,19 +387,19 @@
 
 html,
 body {
-  background-color: #E3EEEC;
-  color: #043F41;
+  background-color: var(--wt-bg-base);
+  color: var(--wt-ink);
   overflow-x: hidden;
+  max-width: 100vw;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  transition: background-color 0.28s ease, color 0.25s ease;
 }
 
 body {
-  background-image:
-    radial-gradient(circle at 12% 10%, rgba(255, 255, 255, 0.55) 0%, transparent 42%),
-    radial-gradient(circle at 86% 24%, rgba(6, 76, 79, 0.06) 0%, transparent 45%),
-    linear-gradient(155deg, #E8F2F0 0%, #E3EEEC 48%, #DAE8E6 100%);
-  min-height: 100vh;
+  background-image: var(--wt-bg-gradient);
+  background-attachment: fixed;
+  min-height: 100dvh;
 }
 
 .font-display {
@@ -49,7 +410,205 @@ body {
   font-family: "Be Vietnam Pro", ui-sans-serif, system-ui, sans-serif;
 }
 
-/* Signature Teal Nebula / Aurora Visual Cards */
+/* iPhone Safe Area Helpers */
+.wt-safe-top {
+  padding-top: max(1rem, env(safe-area-inset-top));
+}
+
+.wt-safe-sticky-top {
+  padding-top: max(0.6rem, env(safe-area-inset-top));
+}
+
+.wt-safe-bottom {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+.wt-safe-x {
+  padding-left: max(1rem, env(safe-area-inset-left));
+  padding-right: max(1rem, env(safe-area-inset-right));
+}
+
+/* ==========================================================================
+   SEMANTIC SURFACE UTILITIES (Liquid Glass + Classic Mint + Light/Dark)
+   ========================================================================== */
+
+.wt-pill-nav {
+  background: var(--wt-nav-bg);
+  border: 1px solid var(--wt-nav-border);
+  backdrop-filter: var(--wt-nav-blur);
+  -webkit-backdrop-filter: var(--wt-nav-blur);
+  box-shadow: 0 14px 34px rgba(4, 48, 46, 0.22), var(--wt-surface-sheen);
+}
+
+.wt-surface-deep {
+  background: var(--wt-surface-bg);
+  border-color: var(--wt-surface-border);
+  backdrop-filter: var(--wt-surface-blur);
+  -webkit-backdrop-filter: var(--wt-surface-blur);
+  box-shadow: var(--wt-surface-sheen);
+}
+
+.wt-surface-frame {
+  background: var(--wt-surface-bg);
+  border: 1px solid var(--wt-surface-border);
+  backdrop-filter: var(--wt-surface-blur);
+  -webkit-backdrop-filter: var(--wt-surface-blur);
+  box-shadow: 0 22px 42px rgba(4, 48, 46, 0.22), var(--wt-surface-sheen);
+}
+
+.wt-card-elevated {
+  background: var(--wt-card-bg);
+  color: var(--wt-card-text);
+  border: 1px solid var(--wt-card-border);
+  backdrop-filter: var(--wt-card-blur);
+  -webkit-backdrop-filter: var(--wt-card-blur);
+  box-shadow: var(--wt-card-sheen);
+}
+
+.wt-card-text {
+  color: var(--wt-card-text);
+}
+
+.wt-card-muted {
+  color: var(--wt-card-muted);
+}
+
+.wt-input-pill {
+  background: var(--wt-input-bg);
+  border: 1px solid var(--wt-input-border);
+  color: var(--wt-input-text);
+}
+
+.wt-input-pill input::placeholder {
+  color: var(--wt-input-placeholder);
+}
+
+.wt-option-tile {
+  background: var(--wt-tile-bg);
+  border-color: var(--wt-tile-border);
+  color: var(--wt-card-text);
+}
+
+.wt-option-tile:hover {
+  background: var(--wt-tile-hover);
+}
+
+.wt-option-tile-active {
+  background: var(--wt-tile-active-bg);
+  border-color: var(--wt-tile-active-bg);
+  color: var(--wt-tile-active-text);
+}
+
+.wt-row-pill {
+  background: var(--wt-row-bg);
+  border: 1px solid var(--wt-row-border);
+  color: var(--wt-card-text);
+  backdrop-filter: var(--wt-card-blur);
+  -webkit-backdrop-filter: var(--wt-card-blur);
+}
+
+.wt-chip-soft {
+  background: var(--wt-chip-bg);
+  color: var(--wt-card-text);
+}
+
+.wt-passage-box {
+  background: var(--wt-passage-bg);
+  border-left: 4px solid var(--wt-passage-border);
+  color: var(--wt-card-text);
+}
+
+.wt-mobile-bar {
+  background: var(--wt-mobile-bar-bg);
+  border-top: 1px solid var(--wt-mobile-bar-border);
+  backdrop-filter: var(--wt-nav-blur);
+  -webkit-backdrop-filter: var(--wt-nav-blur);
+}
+
+/* ==========================================================================
+   LIQUID GLASS FLOATING LEAVES & SUNLIGHT MOTES (GPU Transform/Opacity Only)
+   ========================================================================== */
+
+@keyframes wt-leaf-drift-a {
+  0% {
+    transform: translate3d(-4vw, -8vh, 0) rotate(-14deg) scale(0.95);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.42;
+  }
+  55% {
+    transform: translate3d(18vw, 44vh, 0) rotate(22deg) scale(1.04);
+    opacity: 0.34;
+  }
+  88% {
+    opacity: 0.25;
+  }
+  100% {
+    transform: translate3d(34vw, 96vh, 0) rotate(54deg) scale(0.9);
+    opacity: 0;
+  }
+}
+
+@keyframes wt-leaf-drift-b {
+  0% {
+    transform: translate3d(4vw, -10vh, 0) rotate(18deg) scale(0.9);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.36;
+  }
+  58% {
+    transform: translate3d(-14vw, 48vh, 0) rotate(-24deg) scale(1.02);
+    opacity: 0.28;
+  }
+  100% {
+    transform: translate3d(-26vw, 98vh, 0) rotate(-52deg) scale(0.88);
+    opacity: 0;
+  }
+}
+
+@keyframes wt-mote-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.22;
+  }
+  50% {
+    transform: translate3d(14px, -24px, 0) scale(1.18);
+    opacity: 0.56;
+  }
+}
+
+.wt-leaf-a {
+  animation: wt-leaf-drift-a 26s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.wt-leaf-b {
+  animation: wt-leaf-drift-b 32s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.wt-mote {
+  animation: wt-mote-float 11s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+html[data-lite="true"] .wt-ambient-motion {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wt-ambient-motion {
+    display: none !important;
+  }
+}
+
+/* ==========================================================================
+   SIGNATURE TEAL NEBULA / AURORA EXAM CARDS
+   ========================================================================== */
+
 .nebula-abyss {
   background-color: #022628;
   background-image:
@@ -87,7 +646,6 @@ body {
     linear-gradient(140deg, #022023 0%, #075154 50%, #032528 100%);
 }
 
-/* Subtle stardust texture overlay for nebula cards */
 .nebula-stars {
   background-image:
     radial-gradient(1px 1px at 14% 24%, rgba(255, 255, 255, 0.75) 50%, transparent 100%),
@@ -101,6 +659,14 @@ body {
     radial-gradient(1.2px 1.2px at 18% 82%, rgba(153, 246, 228, 0.5) 50%, transparent 100%);
 }
 
+/* KaTeX overflow safety on narrow phones */
+.katex-display {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 2px;
+}
+
 /* Custom subtle scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
@@ -110,9 +676,9 @@ body {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(4, 63, 65, 0.22);
+  background: rgba(45, 212, 191, 0.35);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(4, 63, 65, 0.4);
+  background: rgba(45, 212, 191, 0.6);
 }

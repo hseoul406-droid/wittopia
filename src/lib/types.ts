@@ -52,6 +52,8 @@ export interface ExamSettings {
   shuffleQuestions: boolean;
   shuffleOptions: boolean;
   showAnswersAfterSubmit: boolean;
+  /** Admin toggle: allow students to view public leaderboard for this room */
+  publicLeaderboard?: boolean;
   /** 0 = unlimited, 1 = single attempt (default), 2 = max 2 attempts */
   maxAttempts: number;
   openAt?: string | null;
@@ -92,6 +94,7 @@ export interface StudentSubmission {
   score: number; // 0..10 rounded to 2 decimals
   durationSeconds: number;
   tabLeaves: number;
+  maxStreak?: number;
   startedAt: string;
   submittedAt?: string;
 }
@@ -147,4 +150,48 @@ export interface TeacherProfile {
   id: string;
   email: string;
   mode: "supabase" | "demo";
+}
+
+export type ConfidenceLevel = "sure" | "unsure";
+
+export type ExamRunMode = "official" | "quick_practice";
+
+export interface InstantCheckResult {
+  revealAllowed: boolean;
+  isCorrect?: boolean;
+  earnedCredit?: number;
+  correctOption?: OptionKey | null;
+  trueFalseAnswers?: TrueFalseAnswerMap;
+  shortAnswers?: string[];
+  explanation?: string;
+}
+
+export interface ExamSessionMeta {
+  mode: ExamRunMode;
+  maxStreak: number;
+  confidenceMap: Record<string, ConfidenceLevel>;
+  goalScore: number | null;
+  /** Hide leaderboard rank on result & story card (always true in quick practice) */
+  hideRank?: boolean;
+}
+
+export interface PublicLeaderboardEntry {
+  rank: number;
+  displayName: string;
+  studentClass?: string;
+  score: number;
+  correctCount: number;
+  totalQuestions: number;
+  durationSeconds: number;
+  maxStreak: number;
+  isCurrentUser: boolean;
+}
+
+export interface PublicLeaderboardResponse {
+  enabled: boolean;
+  examCode: string;
+  examTitle: string;
+  totalRanked: number;
+  entries: PublicLeaderboardEntry[];
+  currentUserEntry: PublicLeaderboardEntry | null;
 }

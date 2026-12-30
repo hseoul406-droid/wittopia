@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { AlertTriangle, RotateCcw } from "lucide-react";
 import type { Exam, StudentSubmission, TeacherProfile } from "@/lib/types";
 import { ApiError, examService } from "@/lib/examService";
-import { SunlightOverlay } from "@/components/ui/SunlightOverlay";
 import { TeacherTopNav } from "@/components/layout/TeacherTopNav";
 import { BottomPillBar } from "@/components/layout/BottomPillBar";
 import { TeacherDashboard } from "./TeacherDashboard";
@@ -87,6 +86,21 @@ export function TeacherWorkspace({ teacher }: TeacherWorkspaceProps) {
     await fetchAll();
   };
 
+  const handleTogglePublicLeaderboard = async (examId: string) => {
+    try {
+      await examService.toggleExamPublicLeaderboard(examId);
+      setLoadError(null);
+      await fetchAll();
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "LỖI BẬT/TẮT BXH";
+      const detail =
+        err instanceof ApiError
+          ? [err.code, err.detail].filter(Boolean).join(" · ")
+          : undefined;
+      setLoadError({ message, detail });
+    }
+  };
+
   const handleDeleteSubmission = async (submissionId: string) => {
     await examService.deleteSubmission(submissionId);
     await fetchAll();
@@ -104,9 +118,7 @@ export function TeacherWorkspace({ teacher }: TeacherWorkspaceProps) {
   };
 
   return (
-    <div className="relative flex min-h-screen flex-col">
-      <SunlightOverlay />
-
+    <div className="relative flex min-h-dvh flex-col overflow-x-hidden">
       <TeacherTopNav
         teacher={teacher}
         realtimeConnected={realtimeConnected}
@@ -168,6 +180,7 @@ export function TeacherWorkspace({ teacher }: TeacherWorkspaceProps) {
               setCreatorOpen(true);
             }}
             onToggleLive={handleToggleLive}
+            onTogglePublicLeaderboard={handleTogglePublicLeaderboard}
             onDeleteSubmission={handleDeleteSubmission}
             onResetDemo={teacher.mode === "demo" ? handleResetDemo : undefined}
           />

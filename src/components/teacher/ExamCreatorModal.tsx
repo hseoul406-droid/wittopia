@@ -19,6 +19,7 @@ import {
   Shuffle,
   Sparkles,
   Trash2,
+  Trophy,
   UploadCloud,
   X,
 } from "lucide-react";
@@ -123,6 +124,9 @@ export function ExamCreatorModal({
   );
   const [showAnswersAfterSubmit, setShowAnswersAfterSubmit] = useState(
     editingExam?.settings.showAnswersAfterSubmit ?? true
+  );
+  const [publicLeaderboard, setPublicLeaderboard] = useState(
+    editingExam?.settings.publicLeaderboard ?? false
   );
   const [maxAttempts, setMaxAttempts] = useState(
     editingExam?.settings.maxAttempts ?? 1
@@ -306,6 +310,7 @@ export function ExamCreatorModal({
         shuffleQuestions,
         shuffleOptions,
         showAnswersAfterSubmit,
+        publicLeaderboard,
         maxAttempts,
         openAt: openAt ? new Date(openAt).toISOString() : null,
         closeAt: closeAt ? new Date(closeAt).toISOString() : null,
@@ -339,7 +344,7 @@ export function ExamCreatorModal({
             exit={{ opacity: 0, scale: 0.96, y: 16 }}
             transition={{ duration: 0.22 }}
             onClick={(e) => e.stopPropagation()}
-            className="flex max-h-[94vh] w-full max-w-4xl flex-col overflow-hidden rounded-[30px] border border-white/25 bg-[#043F41] shadow-2xl"
+            className="wt-surface-frame flex max-h-[94dvh] w-full max-w-4xl flex-col overflow-hidden rounded-[30px] shadow-2xl"
           >
             {/* TOP STUDIO HEADER */}
             <div className="flex items-center justify-between border-b border-white/15 px-5 py-3.5 text-[#EDF4F3] sm:px-6">
@@ -838,6 +843,20 @@ export function ExamCreatorModal({
                 >
                   <Eye className="h-3 w-3" />
                   XEM ĐÁP ÁN
+                </button>
+
+                {/* Public Leaderboard Toggle */}
+                <button
+                  type="button"
+                  onClick={() => setPublicLeaderboard((v) => !v)}
+                  className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] transition-all ${
+                    publicLeaderboard
+                      ? "bg-[#2DD4BF] text-[#043F41]"
+                      : "border border-white/20 bg-[#064C4F] text-[#CBE3E0]"
+                  }`}
+                >
+                  <Trophy className="h-3 w-3" />
+                  CÔNG KHAI BXH
                 </button>
               </div>
 

@@ -111,6 +111,7 @@ export async function POST(request: Request) {
       shuffleQuestions: Boolean(exam.settings.shuffleQuestions),
       shuffleOptions: Boolean(exam.settings.shuffleOptions),
       showAnswersAfterSubmit: Boolean(exam.settings.showAnswersAfterSubmit),
+      publicLeaderboard: Boolean(exam.settings.publicLeaderboard),
       maxAttempts: Math.max(0, Number(exam.settings.maxAttempts ?? 1)),
       openAt: exam.settings.openAt || null,
       closeAt: exam.settings.closeAt || null,
@@ -128,7 +129,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "THIẾU SERVICE KEY" }, { status: 500 });
     }
 
-    const { error: upsertExamErr } = await admin.from("exams").upsert({
+    const baseUpsert = {
       id: normalized.id,
       code: normalized.code,
       title: normalized.title,
@@ -144,7 +145,18 @@ export async function POST(request: Request) {
       close_at: normalized.settings.closeAt,
       created_by: teacher.mode === "supabase" ? teacher.id : null,
       created_at: normalized.createdAt || new Date().toISOString(),
+    };
+
+    let { error: upsertExamErr } = await admin.from("exams").upsert({
+      ...baseUpsert,
+      public_leaderboard: Boolean(normalized.settings.publicLeaderboard),
     });
+
+    // Backward-compatible fallback if user hasn't run SQL migration for `public_leaderboard` yet
+    if (upsertExamErr?.code === "42703") {
+      const retry = await admin.from("exams").upsert(baseUpsert);
+      upsertExamErr = retry.error;
+    }
 
     if (upsertExamErr) {
       console.error("[/api/teacher/exams] UPSERT exam error:", upsertExamErr);
@@ -234,7 +246,10 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "KHÔNG CÓ QUYỀN" }, { status: 401 });
   }
 
-  let body: { id?: string };
+  let body: {
+    id?: string;
+    action?: "toggle_live" | "toggle_public_leaderboard";
+  };
   try {
     body = await request.json();
   } catch {
@@ -242,10 +257,41 @@ export async function PATCH(request: Request) {
   }
 
   if (!body.id) return NextResponse.json({ error: "THIẾU ID" }, { status: 400 });
+  const patchAction = body.action ?? "toggle_live";
 
   if (isSupabaseConfigured()) {
     const admin = createSupabaseAdminClient();
     if (!admin) return NextResponse.json({ error: "THIẾU SERVICE KEY" }, { status: 500 });
+
+    if (patchAction === "toggle_public_leaderboard") {
+      const { data: current, error: readErr } = await admin
+        .from("exams")
+        .select("public_leaderboard")
+        .eq("id", body.id)
+        .maybeSingle();
+
+      if (readErr?.code === "42703") {
+        return NextResponse.json(
+          {
+            error: "CẦN CHẠY SQL MIGRATION",
+            code: "42703",
+            detail: "Thiếu cột public_leaderboard trên bảng exams",
+          },
+          { status: 400 }
+        );
+      }
+      if (!current) return NextResponse.json({ error: "KHÔNG TÌM THẤY" }, { status: 404 });
+
+      const nextPublic = !Boolean(current.public_leaderboard);
+      const { error: updErr } = await admin
+        .from("exams")
+        .update({ public_leaderboard: nextPublic })
+        .eq("id", body.id);
+      if (updErr) {
+        return NextResponse.json({ error: "LỖI CẬP NHẬT BXH" }, { status: 500 });
+      }
+      return NextResponse.json({ ok: true, publicLeaderboard: nextPublic });
+    }
 
     const { data: current } = await admin
       .from("exams")
@@ -263,6 +309,13 @@ export async function PATCH(request: Request) {
   const store = getDemoStore();
   const target = store.exams.find((e) => e.id === body.id);
   if (!target) return NextResponse.json({ error: "KHÔNG TÌM THẤY" }, { status: 404 });
+
+  if (patchAction === "toggle_public_leaderboard") {
+    const nextPublic = !Boolean(target.settings.publicLeaderboard);
+    target.settings.publicLeaderboard = nextPublic;
+    return NextResponse.json({ ok: true, publicLeaderboard: nextPublic });
+  }
+
   target.isLive = !target.isLive;
   return NextResponse.json({ ok: true, isLive: target.isLive });
 }

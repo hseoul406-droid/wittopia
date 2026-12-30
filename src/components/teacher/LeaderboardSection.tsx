@@ -92,7 +92,7 @@ export function LeaderboardSection({
   };
 
   return (
-    <section className="relative rounded-[30px] border border-white/25 bg-[#043F41] p-5 text-[#EDF4F3] shadow-[0_24px_42px_rgba(4,63,65,0.22)] sm:p-7">
+    <section className="wt-surface-frame relative rounded-[30px] p-5 text-[#EDF4F3] sm:p-7">
       <div className="pointer-events-none absolute inset-3.5 rounded-[22px] border border-white/18" />
 
       <div className="relative z-10 space-y-5">
@@ -178,7 +178,7 @@ export function LeaderboardSection({
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.25, delay: Math.min(idx * 0.025, 0.2) }}
-                  className="grid grid-cols-12 items-center gap-2.5 rounded-[22px] bg-[#F2F8F7] px-4 py-3 text-[#043F41] shadow-[0_8px_20px_rgba(2,26,28,0.2)] sm:rounded-full sm:px-5"
+                  className="wt-row-pill grid grid-cols-12 items-center gap-2.5 rounded-[22px] px-4 py-3 shadow-[0_8px_20px_rgba(2,26,28,0.18)] sm:rounded-full sm:px-5"
                 >
                   {/* Rank / Live Pill */}
                   <div className="col-span-3 flex items-center sm:col-span-1">
@@ -192,7 +192,7 @@ export function LeaderboardSection({
                         className={`flex h-8 w-10 items-center justify-center rounded-full font-display text-sm font-bold tracking-[0.06em] ${
                           isTop3
                             ? "bg-[#043F41] text-[#2DD4BF]"
-                            : "bg-[#DCEAE7] text-[#043F41]"
+                            : "wt-chip-soft"
                         }`}
                       >
                         #{String(rank ?? idx + 1).padStart(2, "0")}
@@ -201,17 +201,17 @@ export function LeaderboardSection({
                   </div>
 
                   {/* Student Name + Class Chip */}
-                  <div className="col-span-9 flex items-center gap-2 min-w-0 sm:col-span-3">
+                  <div className="col-span-9 flex min-w-0 items-center gap-2 sm:col-span-3">
                     <span
                       className={`h-2 w-2 shrink-0 rounded-full ${
-                        isLive ? "bg-[#10B981] animate-pulse" : "bg-[#043F41]"
+                        isLive ? "bg-[#10B981] animate-pulse" : "bg-[#2DD4BF]"
                       }`}
                     />
-                    <span className="truncate text-sm font-bold text-[#043F41]">
+                    <span className="wt-card-text truncate text-sm font-bold">
                       {sub.studentName}
                     </span>
                     {sub.studentClass && (
-                      <span className="shrink-0 rounded-full bg-[#DCEAE7] px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.1em] text-[#043F41]/80">
+                      <span className="wt-chip-soft shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.1em]">
                         {sub.studentClass}
                       </span>
                     )}
@@ -219,7 +219,7 @@ export function LeaderboardSection({
 
                   {/* Visual Score Progress Bar */}
                   <div className="col-span-6 flex items-center gap-3 sm:col-span-4">
-                    <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-[#D5E6E3]">
+                    <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-[var(--wt-ring-track)]">
                       <motion.div
                         initial={{ width: 0 }}
                         animate={{ width: `${Math.max(4, barPercent)}%` }}
@@ -230,12 +230,12 @@ export function LeaderboardSection({
                             : sub.score >= 8
                             ? "bg-gradient-to-r from-[#043F41] to-[#2DD4BF]"
                             : sub.score >= 5
-                            ? "bg-[#064C4F]"
+                            ? "bg-[#0D9488]"
                             : "bg-[#E11D48]"
                         }`}
                       />
                     </div>
-                    <span className="w-12 text-right font-display text-xl font-bold text-[#043F41]">
+                    <span className="wt-card-text w-12 text-right font-display text-xl font-bold">
                       {isLive
                         ? `${Object.keys(sub.answers).length}/${sub.totalQuestions}`
                         : formatScore(sub.score)}
@@ -244,8 +244,8 @@ export function LeaderboardSection({
 
                   {/* Duration */}
                   <div className="col-span-3 flex items-center justify-end sm:col-span-2">
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#E3EEEC] px-2.5 py-1 text-xs font-semibold text-[#043F41]">
-                      <Clock className="h-3 w-3 text-[#064C4F]" />
+                    <span className="wt-chip-soft inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold">
+                      <Clock className="h-3 w-3 text-[#0D9488]" />
                       {formatSeconds(sub.durationSeconds)}
                     </span>
                   </div>
@@ -255,7 +255,7 @@ export function LeaderboardSection({
                     {sub.tabLeaves === 0 ? (
                       <span
                         title="Không rời tab"
-                        className="inline-flex items-center gap-1 rounded-full bg-[#E3EEEC] px-2.5 py-1 text-xs font-bold text-[#064C4F]/65"
+                        className="wt-chip-soft inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold opacity-80"
                       >
                         <Check className="h-3.5 w-3.5 text-[#0D9488]" />0
                       </span>
@@ -289,7 +289,7 @@ export function LeaderboardSection({
                         onClick={() => setConfirmDeleteId(sub.id)}
                         title="Xóa bài làm"
                         aria-label="Xóa bài làm"
-                        className="flex h-7 w-7 items-center justify-center rounded-full text-[#043F41]/40 transition-colors hover:bg-[#FFE4E6] hover:text-[#BE123C]"
+                        className="wt-card-muted flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-[#FFE4E6] hover:text-[#BE123C]"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>

@@ -14,9 +14,9 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { examService } from "@/lib/examService";
-import { SunlightOverlay } from "@/components/ui/SunlightOverlay";
 import { NotchedBox } from "@/components/ui/NotchedBox";
 import { RibbonTitle } from "@/components/ui/RibbonTitle";
+import { ThemeControls } from "@/components/theme/ThemeControls";
 
 function TeacherLoginForm() {
   const router = useRouter();
@@ -76,37 +76,32 @@ function TeacherLoginForm() {
   };
 
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center px-4 py-10">
-      <SunlightOverlay />
-
+    <div className="wt-safe-top wt-safe-bottom wt-safe-x relative flex min-h-dvh flex-col items-center justify-center py-8">
       <div className="relative z-10 w-full max-w-md space-y-5">
-        {/* Top Minimal Pill Bar */}
-        <div className="flex items-center justify-between">
+        {/* Top Minimal Pill Bar + Theme Controls */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-[#043F41] px-4 py-2 text-[11px] font-bold uppercase tracking-[0.2em] text-[#EDF4F3] shadow-lg transition-colors hover:bg-[#064C4F]"
+            className="wt-pill-nav inline-flex min-h-[40px] items-center gap-2 rounded-full px-4 py-2 text-[11px] font-bold uppercase tracking-[0.2em] text-[#EDF4F3] transition-opacity hover:opacity-90"
           >
             <ArrowLeft className="h-3.5 w-3.5 text-[#2DD4BF]" />
             SẢNH THI
           </Link>
 
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#043F41]/15 bg-[#F2F8F7] px-3.5 py-1.5 text-[10px] font-bold uppercase tracking-[0.22em] text-[#043F41]">
-            <ShieldCheck className="h-3.5 w-3.5 text-[#064C4F]" />
-            {mode === "supabase" ? "ADMIN AUTH" : "DEMO AUTH"}
-          </span>
+          <ThemeControls compact />
         </div>
 
-        {/* Main Cutout Dark Teal Frame */}
+        {/* Main Cutout Dark Teal / Glass Frame */}
         <NotchedBox
           notch="top-left"
           radius={30}
           notchRadius={18}
           notchSize={{ w: 68, h: 68 }}
-          strokeColor="rgba(255, 255, 255, 0.28)"
+          strokeColor="var(--wt-surface-border)"
           dropShadow="drop-shadow(0 26px 46px rgba(4, 63, 65, 0.28))"
-          innerClassName="bg-gradient-to-br from-[#043F41] via-[#054649] to-[#033133] p-5 pt-16 sm:p-6 sm:pt-16"
+          innerClassName="wt-surface-deep p-5 pt-16 sm:p-6 sm:pt-16"
           notchOverlay={
-            <div className="absolute top-0 left-0 z-20 flex h-[56px] w-[56px] items-center justify-center rounded-[18px] border border-[#043F41]/15 bg-[#F5FAFA] text-[#043F41] shadow-lg">
+            <div className="wt-card-elevated absolute top-0 left-0 z-20 flex h-[56px] w-[56px] items-center justify-center rounded-[18px] shadow-lg">
               <Lock className="h-5 w-5" />
             </div>
           }
@@ -114,19 +109,24 @@ function TeacherLoginForm() {
           <div className="pointer-events-none absolute inset-3.5 rounded-[22px] border border-white/18" />
 
           <div className="relative z-10 space-y-6">
-            <div className="flex justify-center pt-1">
+            <div className="flex flex-col items-center gap-2 pt-1">
               <RibbonTitle title="WITTOPIA" ribbon="GIÁO VIÊN" size="room" />
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 py-0.5 text-[10px] font-bold uppercase tracking-[0.22em] text-[#D7ECE9]">
+                <ShieldCheck className="h-3 w-3 text-[#2DD4BF]" />
+                {mode === "supabase" ? "ADMIN AUTH" : "DEMO AUTH"}
+              </span>
             </div>
 
-            {/* Elevated Mint Cutout Login Card */}
+            {/* Elevated Frosted / Mint Cutout Login Card */}
             <form onSubmit={handleSubmit}>
               <NotchedBox
                 notch="bottom-right"
                 radius={26}
                 notchRadius={16}
                 notchSize={{ w: 72, h: 72 }}
-                dropShadow="drop-shadow(0 18px 34px rgba(2, 26, 28, 0.4))"
-                innerClassName="bg-gradient-to-br from-[#F5FAFA] to-[#E8F3F1] p-6"
+                strokeColor="var(--wt-card-border)"
+                dropShadow="drop-shadow(0 18px 34px rgba(2, 26, 28, 0.36))"
+                innerClassName="wt-card-elevated p-6"
                 notchOverlay={
                   <motion.button
                     type="submit"
@@ -134,7 +134,7 @@ function TeacherLoginForm() {
                     aria-label="Đăng nhập"
                     whileHover={{ scale: 1.06 }}
                     whileTap={{ scale: 0.94 }}
-                    className="absolute right-0 bottom-0 z-20 flex h-[60px] w-[60px] items-center justify-center rounded-[20px] border border-white/40 bg-[#2DD4BF] text-[#043F41] shadow-[0_12px_24px_rgba(45,212,191,0.38)] transition-colors hover:bg-[#5EEAD4] disabled:opacity-60"
+                    className="absolute right-0 bottom-0 z-20 flex h-[60px] w-[60px] items-center justify-center rounded-[20px] border border-white/45 bg-[#2DD4BF] text-[#043F41] shadow-[0_12px_24px_rgba(45,212,191,0.38)] transition-colors hover:bg-[#5EEAD4] disabled:opacity-60"
                   >
                     {loading ? (
                       <Loader2 className="h-5 w-5 animate-spin" />
@@ -145,7 +145,7 @@ function TeacherLoginForm() {
                 }
               >
                 <div className="mb-5 flex items-center justify-between">
-                  <span className="text-[10px] font-bold uppercase tracking-[0.26em] text-[#043F41]/60">
+                  <span className="wt-card-muted text-[10px] font-bold uppercase tracking-[0.26em]">
                     QUẢN TRỊ
                   </span>
                   <span className="rounded-full bg-[#043F41] px-3.5 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-[#F5FAFA]">
@@ -154,8 +154,8 @@ function TeacherLoginForm() {
                 </div>
 
                 <div className="space-y-3">
-                  <div className="flex items-center rounded-full border border-[#043F41]/15 bg-white px-4 py-3 shadow-sm focus-within:border-[#043F41]">
-                    <Mail className="mr-3 h-4 w-4 shrink-0 text-[#064C4F]" />
+                  <div className="wt-input-pill flex min-h-[48px] items-center rounded-full px-4 py-2.5 shadow-sm focus-within:ring-2 focus-within:ring-[#2DD4BF]/50">
+                    <Mail className="mr-3 h-4 w-4 shrink-0 text-[#0D9488]" />
                     <input
                       type="email"
                       value={email}
@@ -165,12 +165,12 @@ function TeacherLoginForm() {
                       }}
                       placeholder="EMAIL"
                       autoComplete="email"
-                      className="w-full bg-transparent text-sm font-semibold text-[#043F41] placeholder:text-xs placeholder:font-medium placeholder:tracking-[0.2em] placeholder:text-[#043F41]/40 focus:outline-none"
+                      className="w-full bg-transparent text-[15px] font-semibold placeholder:text-xs placeholder:font-medium placeholder:tracking-[0.2em] focus:outline-none"
                     />
                   </div>
 
-                  <div className="flex items-center rounded-full border border-[#043F41]/15 bg-white px-4 py-3 shadow-sm focus-within:border-[#043F41]">
-                    <KeyRound className="mr-3 h-4 w-4 shrink-0 text-[#064C4F]" />
+                  <div className="wt-input-pill flex min-h-[48px] items-center rounded-full px-4 py-2.5 shadow-sm focus-within:ring-2 focus-within:ring-[#2DD4BF]/50">
+                    <KeyRound className="mr-3 h-4 w-4 shrink-0 text-[#0D9488]" />
                     <input
                       type="password"
                       value={password}
@@ -180,19 +180,18 @@ function TeacherLoginForm() {
                       }}
                       placeholder="MẬT KHẨU"
                       autoComplete="current-password"
-                      className="w-full bg-transparent text-sm font-semibold text-[#043F41] placeholder:text-xs placeholder:font-medium placeholder:tracking-[0.2em] placeholder:text-[#043F41]/40 focus:outline-none"
+                      className="w-full bg-transparent text-[15px] font-semibold placeholder:text-xs placeholder:font-medium placeholder:tracking-[0.2em] focus:outline-none"
                     />
                   </div>
                 </div>
 
-                {/* Bottom row (clear of bottom-right notch) */}
                 <div className="mt-5 flex min-h-[38px] flex-wrap items-center gap-2 pr-20">
                   {mode === "supabase" ? (
                     <button
                       type="button"
                       disabled={googleLoading}
                       onClick={() => void handleGoogleLogin()}
-                      className="inline-flex items-center gap-2 rounded-full border border-[#043F41]/20 bg-white px-4 py-2 text-[10px] font-bold uppercase tracking-[0.2em] text-[#043F41] shadow-sm transition-colors hover:bg-[#043F41] hover:text-[#F5FAFA]"
+                      className="wt-chip-soft inline-flex min-h-[38px] items-center gap-2 rounded-full px-4 py-2 text-[10px] font-bold uppercase tracking-[0.2em] shadow-sm transition-colors hover:bg-[#043F41] hover:text-[#F5FAFA]"
                     >
                       {googleLoading ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -209,7 +208,7 @@ function TeacherLoginForm() {
                         setPassword("quzia2026");
                         setErrorTag("");
                       }}
-                      className="rounded-full border border-[#043F41]/20 bg-white px-3.5 py-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-[#043F41] hover:bg-[#043F41] hover:text-[#2DD4BF] transition-colors"
+                      className="wt-chip-soft rounded-full px-3.5 py-1.5 text-[10px] font-bold uppercase tracking-[0.18em] transition-colors hover:bg-[#043F41] hover:text-[#2DD4BF]"
                     >
                       ĐIỀN DEMO
                     </button>
@@ -232,7 +231,7 @@ function TeacherLoginForm() {
 
 export default function TeacherLoginPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#E3EEEC]" />}>
+    <Suspense fallback={<div className="min-h-dvh" />}>
       <TeacherLoginForm />
     </Suspense>
   );

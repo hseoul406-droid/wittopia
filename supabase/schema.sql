@@ -77,6 +77,7 @@ create table if not exists public.exams (
   shuffle_questions boolean not null default false,
   shuffle_options boolean not null default false,
   show_answers_after_submit boolean not null default true,
+  public_leaderboard boolean not null default false,
   max_attempts int not null default 1 check (max_attempts >= 0),
   open_at timestamptz,
   close_at timestamptz,
@@ -85,6 +86,7 @@ create table if not exists public.exams (
 );
 
 alter table public.exams add column if not exists shuffle_options boolean not null default false;
+alter table public.exams add column if not exists public_leaderboard boolean not null default false;
 alter table public.exams add column if not exists open_at timestamptz;
 alter table public.exams add column if not exists close_at timestamptz;
 
@@ -195,9 +197,12 @@ create table if not exists public.submissions (
   score numeric(5, 2) not null default 0,
   duration_seconds int not null default 0,
   tab_leaves int not null default 0,
+  max_streak int not null default 0,
   started_at timestamptz not null default now(),
   submitted_at timestamptz
 );
+
+alter table public.submissions add column if not exists max_streak int not null default 0;
 
 create index if not exists idx_submissions_exam on public.submissions(exam_id);
 create index if not exists idx_submissions_student on public.submissions(student_uid, exam_id);

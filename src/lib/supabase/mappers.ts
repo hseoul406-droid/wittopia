@@ -26,6 +26,7 @@ export interface DbExamRow {
   shuffle_questions: boolean;
   shuffle_options?: boolean | null;
   show_answers_after_submit: boolean;
+  public_leaderboard?: boolean | null;
   max_attempts: number;
   open_at?: string | null;
   close_at?: string | null;
@@ -72,6 +73,7 @@ export interface DbSubmissionRow {
   score: number | string;
   duration_seconds: number;
   tab_leaves: number;
+  max_streak?: number | null;
   started_at: string;
   submitted_at: string | null;
 }
@@ -113,6 +115,7 @@ export function mapDbExamToPublic(
       shuffleQuestions: row.shuffle_questions,
       shuffleOptions: Boolean(row.shuffle_options),
       showAnswersAfterSubmit: row.show_answers_after_submit,
+      publicLeaderboard: Boolean(row.public_leaderboard),
       maxAttempts: row.max_attempts ?? 1,
       openAt: row.open_at ?? null,
       closeAt: row.close_at ?? null,
@@ -157,6 +160,7 @@ export function mapDbExamToTeacher(
       shuffleQuestions: row.shuffle_questions,
       shuffleOptions: Boolean(row.shuffle_options),
       showAnswersAfterSubmit: row.show_answers_after_submit,
+      publicLeaderboard: Boolean(row.public_leaderboard),
       maxAttempts: row.max_attempts ?? 1,
       openAt: row.open_at ?? null,
       closeAt: row.close_at ?? null,
@@ -182,6 +186,7 @@ export function mapDbSubmission(row: DbSubmissionRow): StudentSubmission {
     score: Number(row.score ?? 0),
     durationSeconds: Number(row.duration_seconds ?? 0),
     tabLeaves: Number(row.tab_leaves ?? 0),
+    maxStreak: Number(row.max_streak ?? 0),
     startedAt: row.started_at,
     submittedAt: row.submitted_at ?? undefined,
   };

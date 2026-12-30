@@ -8,12 +8,15 @@ import {
   CheckCircle2,
   Clock,
   Copy,
+  Globe,
   Layers,
+  Lock,
   Pencil,
   Plus,
   Power,
   Repeat,
   RotateCcw,
+  Trophy,
 } from "lucide-react";
 import type { Exam, StudentSubmission } from "@/lib/types";
 import { computeRoomStats } from "@/lib/examService";
@@ -31,6 +34,7 @@ interface TeacherDashboardProps {
   onOpenCreate: () => void;
   onOpenEdit: (exam: Exam) => void;
   onToggleLive: (examId: string) => Promise<void>;
+  onTogglePublicLeaderboard: (examId: string) => Promise<void>;
   onDeleteSubmission: (submissionId: string) => Promise<void>;
   onResetDemo?: () => Promise<void>;
 }
@@ -44,6 +48,7 @@ export function TeacherDashboard({
   onOpenCreate,
   onOpenEdit,
   onToggleLive,
+  onTogglePublicLeaderboard,
   onDeleteSubmission,
   onResetDemo,
 }: TeacherDashboardProps) {
@@ -89,7 +94,7 @@ export function TeacherDashboard({
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6 px-4 pt-6 sm:px-6">
+    <div className="wt-safe-x mx-auto w-full max-w-6xl space-y-6 pt-6">
       {/* TOP ROOM SWITCHER PILL STRIP */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
@@ -100,17 +105,17 @@ export function TeacherDashboard({
                 key={exam.id}
                 type="button"
                 onClick={() => onSelectExam(exam.id)}
-                className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold uppercase tracking-[0.16em] transition-all ${
+                className={`inline-flex min-h-[40px] items-center gap-2 rounded-full px-4 py-2 text-xs font-bold uppercase tracking-[0.16em] transition-all ${
                   isSelected
-                    ? "bg-[#043F41] text-[#F5FAFA] shadow-[0_10px_22px_rgba(4,63,65,0.22)]"
-                    : "border border-[#043F41]/18 bg-[#F2F8F7] text-[#043F41] hover:border-[#043F41]"
+                    ? "wt-pill-nav text-[#F5FAFA]"
+                    : "wt-card-elevated hover:opacity-90"
                 }`}
               >
                 <span
                   className={`h-2 w-2 rounded-full ${
                     exam.isLive
                       ? "bg-[#2DD4BF] animate-pulse"
-                      : "bg-[#043F41]/30"
+                      : "bg-current opacity-30"
                   }`}
                 />
                 <span>{exam.code}</span>
@@ -125,7 +130,7 @@ export function TeacherDashboard({
               type="button"
               onClick={() => void onResetDemo()}
               title="Khôi phục dữ liệu mẫu"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-[#043F41]/20 bg-[#F2F8F7] text-[#043F41] transition-colors hover:bg-[#043F41] hover:text-[#2DD4BF]"
+              className="wt-card-elevated flex h-10 w-10 items-center justify-center rounded-full transition-colors hover:bg-[#043F41] hover:text-[#2DD4BF]"
             >
               <RotateCcw className="h-3.5 w-3.5" />
             </button>
@@ -133,7 +138,7 @@ export function TeacherDashboard({
           <button
             type="button"
             onClick={onOpenCreate}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#043F41] px-4 py-2 text-[11px] font-bold uppercase tracking-[0.18em] text-[#2DD4BF] shadow-md transition-all hover:bg-[#064C4F] active:scale-95"
+            className="wt-pill-nav inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 py-2 text-[11px] font-bold uppercase tracking-[0.18em] text-[#2DD4BF] transition-all active:scale-95"
           >
             <Plus className="h-3.5 w-3.5" />
             TẠO ĐỀ
@@ -149,10 +154,10 @@ export function TeacherDashboard({
             radius={30}
             notchRadius={18}
             notchSize={{ w: 72, h: 72 }}
-            strokeColor="rgba(255,255,255,0.28)"
+            strokeColor="var(--wt-surface-border)"
             dropShadow="drop-shadow(0 24px 40px rgba(4, 63, 65, 0.24))"
             className="h-full"
-            innerClassName="bg-gradient-to-br from-[#043F41] via-[#05484B] to-[#033133] p-6 sm:p-7 text-[#EDF4F3]"
+            innerClassName="wt-surface-deep p-6 sm:p-7 text-[#EDF4F3]"
             notchOverlay={
               <motion.button
                 type="button"
@@ -188,6 +193,34 @@ export function TeacherDashboard({
                     />
                     {activeExam.isLive ? "LIVE" : "ĐÃ ĐÓNG"}
                     <Power className="ml-0.5 h-3 w-3" />
+                  </button>
+
+                  {/* Compact Admin Toggle: Public Leaderboard per room */}
+                  <button
+                    type="button"
+                    onClick={() => void onTogglePublicLeaderboard(activeExam.id)}
+                    title={
+                      activeExam.settings.publicLeaderboard
+                        ? "Đang công khai bảng xếp hạng (bấm để tắt)"
+                        : "Đang ẩn bảng xếp hạng (bấm để công khai)"
+                    }
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] transition-all ${
+                      activeExam.settings.publicLeaderboard
+                        ? "bg-[#2DD4BF] text-[#043F41] shadow-sm"
+                        : "bg-white/10 text-[#B8D8D4] ring-1 ring-white/20 hover:bg-white/15"
+                    }`}
+                  >
+                    {activeExam.settings.publicLeaderboard ? (
+                      <Trophy className="h-3 w-3" />
+                    ) : (
+                      <Lock className="h-3 w-3" />
+                    )}
+                    <span>
+                      {activeExam.settings.publicLeaderboard
+                        ? "BXH: CÔNG KHAI"
+                        : "BXH: TẠM ẨN"}
+                    </span>
+                    <Globe className="h-2.5 w-2.5 opacity-75" />
                   </button>
 
                   <span className="max-w-[160px] truncate text-[10px] font-semibold uppercase tracking-[0.2em] text-[#9ED1CC]">
@@ -238,34 +271,34 @@ export function TeacherDashboard({
                 </div>
               </button>
 
-              {/* 3 Compact Elevated Mint Live Stat Tiles */}
+              {/* 3 Compact Elevated Stat Tiles */}
               <div className="grid grid-cols-3 gap-2.5 pb-16 sm:pb-0 sm:pr-20">
-                <div className="rounded-2xl bg-[#F2F8F7] px-3 py-2.5 text-[#043F41] shadow-md">
-                  <div className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.18em] text-[#043F41]/60">
+                <div className="wt-row-pill rounded-2xl px-3 py-2.5 shadow-md">
+                  <div className="wt-card-muted flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.18em]">
                     <span className="h-2 w-2 rounded-full bg-[#10B981] animate-pulse" />
                     ĐANG LÀM
                   </div>
-                  <div className="mt-0.5 font-display text-3xl font-bold leading-none text-[#043F41]">
+                  <div className="wt-card-text mt-0.5 font-display text-3xl font-bold leading-none">
                     {String(stats.activeCount).padStart(2, "0")}
                   </div>
                 </div>
 
-                <div className="rounded-2xl bg-[#F2F8F7] px-3 py-2.5 text-[#043F41] shadow-md">
-                  <div className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-[0.18em] text-[#043F41]/60">
+                <div className="wt-row-pill rounded-2xl px-3 py-2.5 shadow-md">
+                  <div className="wt-card-muted flex items-center gap-1 text-[9px] font-bold uppercase tracking-[0.18em]">
                     <CheckCircle2 className="h-2.5 w-2.5 text-[#0D9488]" />
                     ĐÃ NỘP
                   </div>
-                  <div className="mt-0.5 font-display text-3xl font-bold leading-none text-[#043F41]">
+                  <div className="wt-card-text mt-0.5 font-display text-3xl font-bold leading-none">
                     {String(stats.submittedCount).padStart(2, "0")}
                   </div>
                 </div>
 
-                <div className="rounded-2xl bg-[#F2F8F7] px-3 py-2.5 text-[#043F41] shadow-md">
-                  <div className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-[0.18em] text-[#043F41]/60">
+                <div className="wt-row-pill rounded-2xl px-3 py-2.5 shadow-md">
+                  <div className="wt-card-muted flex items-center gap-1 text-[9px] font-bold uppercase tracking-[0.18em]">
                     <AlertTriangle className="h-2.5 w-2.5 text-[#D97706]" />
                     RỜI TAB
                   </div>
-                  <div className="mt-0.5 font-display text-3xl font-bold leading-none text-[#043F41]">
+                  <div className="wt-card-text mt-0.5 font-display text-3xl font-bold leading-none">
                     {String(stats.totalTabLeaves).padStart(2, "0")}
                   </div>
                 </div>

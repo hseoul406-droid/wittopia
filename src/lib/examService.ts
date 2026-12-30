@@ -2,11 +2,14 @@ import { getSupabaseBrowserClient } from "./supabase/client";
 import { isSupabaseConfigured } from "./supabase/config";
 import type {
   Exam,
+  InstantCheckResult,
   ParseExamResponse,
   PublicExam,
+  PublicLeaderboardResponse,
   RoomStats,
   ScoreBucket,
   StudentAnswersMap,
+  StudentAnswerValue,
   StudentSubmission,
   SubmitExamResult,
   TeacherProfile,
@@ -86,6 +89,61 @@ class QuziaExamService {
     return parseJson<{ exams: PublicExam[]; liveStudentCount: number }>(res);
   }
 
+  async getPublicExamByCode(code: string): Promise<PublicExam | null> {
+    const clean = code.trim().toUpperCase();
+    if (!clean) return null;
+    const res = await fetch(
+      `/api/student/exams?code=${encodeURIComponent(clean)}`,
+      { cache: "no-store" }
+    );
+    const data = await parseJson<{ exams: PublicExam[]; liveStudentCount: number }>(res);
+    return data.exams[0] ?? null;
+  }
+
+  /**
+   * Read-only single-question grading for instant feedback & Combo Streak.
+   * Respects Admin room lock & answer lock (`showAnswersAfterSubmit`).
+   */
+  async checkSingleAnswer(params: {
+    examId: string;
+    questionId: string;
+    studentAnswer: StudentAnswerValue;
+  }): Promise<InstantCheckResult> {
+    const res = await fetch("/api/student/check-answer", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "check_one",
+        examId: params.examId,
+        questionId: params.questionId,
+        studentAnswer: params.studentAnswer,
+      }),
+    });
+    return parseJson<InstantCheckResult>(res);
+  }
+
+  /**
+   * Read-only Quick Practice final grading (writes NOTHING to Supabase `submissions`).
+   */
+  async gradeQuickPractice(params: {
+    examId: string;
+    questionIds: string[];
+    answers: StudentAnswersMap;
+    durationSeconds: number;
+    studentName?: string;
+    studentClass?: string;
+  }): Promise<SubmitExamResult> {
+    const res = await fetch("/api/student/check-answer", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "grade_practice",
+        ...params,
+      }),
+    });
+    return parseJson<SubmitExamResult>(res);
+  }
+
   async joinExamRoom(params: {
     roomCode: string;
     studentName: string;
@@ -135,6 +193,7 @@ class QuziaExamService {
     flaggedIds: string[];
     durationSeconds: number;
     tabLeaves: number;
+    maxStreak?: number;
   }): Promise<SubmitExamResult> {
     const res = await fetch("/api/submit-exam", {
       method: "POST",
@@ -145,6 +204,21 @@ class QuziaExamService {
     const result = await parseJson<SubmitExamResult>(res);
     broadcastLocalSync();
     return result;
+  }
+
+  /**
+   * Fetches sanitized Public Leaderboard for a room (returns `{ enabled: false }` if Admin turned it off).
+   */
+  async getPublicLeaderboard(
+    examId: string,
+    submissionId?: string
+  ): Promise<PublicLeaderboardResponse> {
+    const qs = new URLSearchParams({ examId });
+    if (submissionId) qs.set("submissionId", submissionId);
+    const res = await fetch(`/api/student/leaderboard?${qs.toString()}`, {
+      cache: "no-store",
+    });
+    return parseJson<PublicLeaderboardResponse>(res);
   }
 
   // ==========================================
@@ -216,11 +290,22 @@ class QuziaExamService {
     const res = await fetch("/api/teacher/exams", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id }),
+      body: JSON.stringify({ id, action: "toggle_live" }),
     });
     const data = await parseJson<{ isLive: boolean }>(res);
     broadcastLocalSync();
     return data.isLive;
+  }
+
+  async toggleExamPublicLeaderboard(id: string): Promise<boolean> {
+    const res = await fetch("/api/teacher/exams", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, action: "toggle_public_leaderboard" }),
+    });
+    const data = await parseJson<{ publicLeaderboard: boolean }>(res);
+    broadcastLocalSync();
+    return data.publicLeaderboard;
   }
 
   async deleteTeacherExam(id: string): Promise<void> {
