@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight,
+  BookOpen,
   GraduationCap,
   KeyRound,
   Layers,
@@ -19,10 +20,12 @@ import {
 } from "lucide-react";
 import type { PublicExam } from "@/lib/types";
 import {
+  calculateProportionalMinutes,
   GOAL_SCORE_PRESETS,
   loadGoalScore,
   saveGoalScore,
 } from "@/lib/personalStore";
+import { groupQuestionsByLesson } from "@/lib/lessonUtils";
 import { NotchedBox } from "@/components/ui/NotchedBox";
 import { RibbonTitle } from "@/components/ui/RibbonTitle";
 import { NebulaExamCard } from "@/components/ui/NebulaExamCard";
@@ -52,6 +55,7 @@ interface StudentLobbyProps {
       studentName: string;
       studentClass: string;
       goalScore: number | null;
+      lessonLabel?: string | null;
     }
   ) => Promise<void>;
 }
@@ -74,6 +78,7 @@ export function StudentLobby({
   const [studentName, setStudentName] = useState(initialStudentName);
   const [studentClass, setStudentClass] = useState(initialStudentClass);
   const [goalScore, setGoalScore] = useState<number | null>(null);
+  const [selectedLesson, setSelectedLesson] = useState<string>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedSubject, setSelectedSubject] = useState<string>("ALL");
   const [localError, setLocalError] = useState<string>("");
@@ -103,6 +108,30 @@ export function StudentLobby({
     const clean = roomCode.trim().toUpperCase();
     return openExams.find((e) => e.code.toUpperCase() === clean) ?? null;
   }, [openExams, roomCode]);
+
+  const lessonGroups = useMemo(
+    () => (matchedOpenExam ? groupQuestionsByLesson(matchedOpenExam.questions) : []),
+    [matchedOpenExam]
+  );
+
+  // Reset selected lesson scope when switching exam room
+  useEffect(() => {
+    setSelectedLesson("ALL");
+  }, [matchedOpenExam?.id]);
+
+  const activeLessonGroup = useMemo(() => {
+    if (selectedLesson === "ALL") return null;
+    return lessonGroups.find((g) => g.name === selectedLesson) ?? null;
+  }, [lessonGroups, selectedLesson]);
+
+  const activeLessonMinutes = useMemo(() => {
+    if (!matchedOpenExam || !activeLessonGroup) return 0;
+    return calculateProportionalMinutes(
+      activeLessonGroup.count,
+      matchedOpenExam.questions.length,
+      matchedOpenExam.settings.durationMinutes
+    );
+  }, [matchedOpenExam, activeLessonGroup]);
 
   const subjects = useMemo(() => {
     const uniq = Array.from(new Set(openExams.map((e) => e.subject)));
@@ -171,6 +200,21 @@ export function StudentLobby({
 
   const handleSubmitForm = (e: React.FormEvent) => {
     e.preventDefault();
+    if (activeLessonGroup && matchedOpenExam) {
+      setLocalError("");
+      saveGoalScore(matchedOpenExam.code, studentName.trim(), goalScore);
+      void onStartQuickPractice({
+        exam: matchedOpenExam,
+        questions: activeLessonGroup.questions,
+        durationMinutes: activeLessonMinutes,
+        selectionMode: "random",
+        studentName: studentName.trim(),
+        studentClass: studentClass.trim().toUpperCase(),
+        goalScore,
+        lessonLabel: activeLessonGroup.name,
+      });
+      return;
+    }
     void triggerJoin();
   };
 
@@ -403,6 +447,82 @@ export function StudentLobby({
                   </div>
                 )}
 
+                {/* Lesson Scope Selector (shown automatically when exam has >= 2 lessons) */}
+                {matchedOpenExam && lessonGroups.length >= 2 && (
+                  <div className="mt-4 space-y-2 border-t border-current/10 pt-3.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="wt-card-muted inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.18em]">
+                        <BookOpen className="h-3.5 w-3.5 text-[#0D9488]" />
+                        Chọn phạm vi học
+                      </span>
+                      {activeLessonGroup && (
+                        <span className="rounded-full bg-[#043F41] px-2.5 py-0.5 text-[10px] font-bold tracking-[0.06em] text-[#2DD4BF]">
+                          Luyện theo bài • Không tính BXH · ~{activeLessonMinutes}p
+                        </span>
+                      )}
+                    </div>
+
+                    {lessonGroups.length <= 5 ? (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedLesson("ALL")}
+                          className={`min-h-[34px] rounded-full px-3 text-[11px] font-bold transition-all ${
+                            selectedLesson === "ALL"
+                              ? "bg-[#043F41] text-[#2DD4BF] shadow-sm"
+                              : "wt-chip-soft opacity-85 hover:opacity-100"
+                          }`}
+                        >
+                          Toàn bộ đề ({matchedOpenExam.questionCount})
+                        </button>
+                        {lessonGroups.map((group) => {
+                          const isPicked = selectedLesson === group.name;
+                          return (
+                            <button
+                              key={group.name}
+                              type="button"
+                              onClick={() => setSelectedLesson(group.name)}
+                              className={`min-h-[34px] max-w-full rounded-full px-3 text-[11px] font-semibold transition-all ${
+                                isPicked
+                                  ? "bg-[#043F41] text-[#2DD4BF] shadow-sm"
+                                  : "wt-chip-soft opacity-85 hover:opacity-100"
+                              }`}
+                            >
+                              <span className="truncate">
+                                {group.name} ({group.count})
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <select
+                        value={selectedLesson}
+                        onChange={(e) => setSelectedLesson(e.target.value)}
+                        aria-label="Chọn phạm vi học theo bài"
+                        className="wt-input-pill min-h-[44px] w-full rounded-2xl px-3.5 text-xs font-bold focus:ring-2 focus:ring-[#2DD4BF]/50 focus:outline-none"
+                      >
+                        <option value="ALL">
+                          Toàn bộ đề ({matchedOpenExam.questionCount} câu ·{" "}
+                          {matchedOpenExam.settings.durationMinutes} phút — Thi chính thức)
+                        </option>
+                        {lessonGroups.map((group) => {
+                          const mins = calculateProportionalMinutes(
+                            group.count,
+                            matchedOpenExam.questions.length,
+                            matchedOpenExam.settings.durationMinutes
+                          );
+                          return (
+                            <option key={group.name} value={group.name}>
+                              {group.name} ({group.count} câu · ~{mins}p — Luyện theo bài)
+                            </option>
+                          );
+                        })}
+                      </select>
+                    )}
+                  </div>
+                )}
+
                 {/* Goal Score Strip ("Điểm mục tiêu" — optional, localStorage only) */}
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-current/10 pt-3.5">
                   <span className="wt-card-muted inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.18em]">
@@ -436,17 +556,22 @@ export function StudentLobby({
                   </div>
                 )}
 
-                {/* 2 Clear Hierarchy Actions: Primary Official Exam + Secondary Quick Practice */}
+                {/* 2 Clear Hierarchy Actions: Primary Official / Lesson Study + Secondary Quick Practice */}
                 <div className="mt-5 flex flex-col gap-2.5 sm:flex-row">
                   <motion.button
                     type="submit"
-                    disabled={joining}
+                    disabled={joining || startingPractice}
                     whileHover={{ scale: 1.01 }}
                     whileTap={{ scale: 0.98 }}
                     className="inline-flex min-h-[52px] flex-1 items-center justify-center gap-2 rounded-full bg-[#2DD4BF] px-5 text-xs font-bold uppercase tracking-[0.15em] text-[#043F41] shadow-[0_12px_26px_rgba(45,212,191,0.34)] transition-colors hover:bg-[#5EEAD4] disabled:opacity-60"
                   >
-                    {joining ? (
+                    {joining || startingPractice ? (
                       <Loader2 className="h-5 w-5 animate-spin" />
+                    ) : activeLessonGroup ? (
+                      <>
+                        Luyện bài này ({activeLessonGroup.count} câu · {activeLessonMinutes}p)
+                        <ArrowRight className="h-4 w-4 stroke-[2.5]" />
+                      </>
                     ) : (
                       <>
                         Bắt đầu thi chính thức

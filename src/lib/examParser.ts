@@ -5,6 +5,7 @@ import type {
   StatementKey,
   TrueFalseAnswerMap,
 } from "./types";
+import { normalizeLessonLabel } from "./lessonUtils";
 
 /**
  * Private Unicode sentinel tokens injected ONLY during HTML preprocessing
@@ -675,6 +676,7 @@ interface RawQuestionBlock {
   rawNumber: number;
   sectionHint: QuestionType;
   lessonIndex: number;
+  lessonLabel?: string;
   lines: string[];
 }
 
@@ -698,6 +700,7 @@ export function parseMarkedLinesToExam(
 
   let currentSection: QuestionType = "MCQ";
   let lessonIndex = 0;
+  let currentLessonLabel: string | undefined;
   let inAnswerTable = false;
 
   const blocks: RawQuestionBlock[] = [];
@@ -744,7 +747,7 @@ export function parseMarkedLinesToExam(
       continue;
     }
 
-    // 3. Lesson/Chapter header (`BÀI 1:`, `Bài 6.`, `CHƯƠNG ...`)?
+    // 3. Lesson/Chapter header (`BÀI 1:`, `Bài 6.`, `CHƯƠNG ...`) -> capture clean lesson title!
     if (
       /^(?:bài|chương|chủ\s*đề|chuyên\s*đề|unit|lesson)\s*(?:số\s*)?(?:\d+|[ivxlcdm]+)\b/i.test(
         cleanLine
@@ -754,6 +757,7 @@ export function parseMarkedLinesToExam(
       flushActiveBlock();
       inAnswerTable = false;
       lessonIndex += 1;
+      currentLessonLabel = normalizeLessonLabel(cleanLine) || undefined;
       continue;
     }
 
@@ -805,6 +809,7 @@ export function parseMarkedLinesToExam(
         rawNumber: qStart.num,
         sectionHint: currentSection,
         lessonIndex,
+        lessonLabel: currentLessonLabel,
         lines: qStart.rest ? [qStart.rest] : [],
       };
       continue;
@@ -859,6 +864,7 @@ export function parseMarkedLinesToExam(
       questions.push({
         id,
         type: "TRUE_FALSE",
+        ...(block.lessonLabel ? { lesson: block.lessonLabel } : {}),
         text: tf.question,
         ...(tf.passage ? { passage: tf.passage } : {}),
         options: { A: "", B: "", C: "", D: "" },
@@ -887,6 +893,7 @@ export function parseMarkedLinesToExam(
       questions.push({
         id,
         type: "MCQ",
+        ...(block.lessonLabel ? { lesson: block.lessonLabel } : {}),
         text: mcq.stem,
         options: mcq.options,
         correctOption: matchedAnswer,
@@ -902,6 +909,7 @@ export function parseMarkedLinesToExam(
     questions.push({
       id,
       type: "SHORT_ANSWER",
+      ...(block.lessonLabel ? { lesson: block.lessonLabel } : {}),
       text: sa.text,
       options: { A: "", B: "", C: "", D: "" },
       shortAnswers: sa.shortAnswers,

@@ -9,6 +9,7 @@ import {
   sanitizeCleanText,
 } from "@/lib/examParser";
 import { hasCompleteAnswer } from "@/lib/grading";
+import { normalizeLessonLabel } from "@/lib/lessonUtils";
 import type {
   OptionKey,
   ParseExamResponse,
@@ -47,6 +48,11 @@ const PDF_EXAM_SCHEMA = {
         type: "object",
         properties: {
           type: { type: "string", enum: ["MCQ", "TRUE_FALSE", "SHORT_ANSWER"] },
+          lesson: {
+            type: "string",
+            description:
+              "Tên bài học hoặc chủ đề ngắn gọn (VD: 'Bài 1: Liên hợp quốc', 'Bài 2: Trật tự thế giới'). Đặt tên thống nhất cho các câu cùng bài.",
+          },
           text: { type: "string" },
           passage: {
             type: "string",
@@ -87,6 +93,10 @@ const BATCH_ENRICH_SCHEMA = {
         properties: {
           index: { type: "integer" },
           type: { type: "string", enum: ["MCQ", "TRUE_FALSE", "SHORT_ANSWER"] },
+          lesson: {
+            type: "string",
+            description: "Tên bài học hoặc chủ đề ngắn gọn (VD: 'Bài 1: Liên hợp quốc').",
+          },
           text: { type: "string" },
           passage: { type: "string" },
           optionA: { type: "string" },
@@ -122,6 +132,7 @@ function parseTfFlag(val?: string): boolean | null {
 interface RawAiQuestion {
   index?: number;
   type?: QuestionType;
+  lesson?: string;
   text?: string;
   passage?: string;
   optionA?: string;
@@ -149,6 +160,7 @@ function normalizeAiQuestions(rawList: RawAiQuestion[]): Question[] {
       const type: QuestionType =
         item.type === "TRUE_FALSE" || item.type === "SHORT_ANSWER" ? item.type : "MCQ";
       const text = sanitizeCleanText(item.text!);
+      const lesson = item.lesson ? normalizeLessonLabel(item.lesson) : undefined;
       const passage = item.passage ? item.passage.trim() : undefined;
       const needsImage = Boolean(item.needsImage || detectNeedsImage(`${text} ${passage ?? ""}`));
       const id = `q-${Date.now()}-${idx + 1}-${Math.random().toString(36).slice(2, 6)}`;
@@ -164,6 +176,7 @@ function normalizeAiQuestions(rawList: RawAiQuestion[]): Question[] {
         return {
           id,
           type,
+          ...(lesson ? { lesson } : {}),
           text,
           ...(passage ? { passage } : {}),
           options: { A: "", B: "", C: "", D: "" },
@@ -186,6 +199,7 @@ function normalizeAiQuestions(rawList: RawAiQuestion[]): Question[] {
         return {
           id,
           type,
+          ...(lesson ? { lesson } : {}),
           text,
           ...(passage ? { passage } : {}),
           options: { A: "", B: "", C: "", D: "" },
@@ -203,6 +217,7 @@ function normalizeAiQuestions(rawList: RawAiQuestion[]): Question[] {
       return {
         id,
         type: "MCQ",
+        ...(lesson ? { lesson } : {}),
         text,
         ...(passage ? { passage } : {}),
         options: {
@@ -222,7 +237,7 @@ function buildPdfSystemInstruction(aiSolve: boolean): string {
   return [
     "Bạn là chuyên gia số hóa đề thi trắc nghiệm Việt Nam (GDPT 2018).",
     "Nhiệm vụ: Bóc tách CHÍNH XÁC toàn bộ câu hỏi trong file PDF thành JSON theo schema.",
-    "1. Bỏ qua mọi tiêu đề đề cương, tên bài (BÀI 1, Bài 6...), dòng kẻ phân cách và lời hướng dẫn chung.",
+    "1. Bỏ qua mọi tiêu đề đề cương, dòng kẻ phân cách và lời hướng dẫn chung (không biến tiêu đề thành câu hỏi), NHƯNG dùng tên bài/chương (VD: 'Bài 1: Liên hợp quốc', 'Bài 2: Trật tự thế giới') để gắn vào trường `lesson` cho từng câu hỏi thuộc bài đó. Nếu đề không ghi tiêu đề bài, hãy suy luận tên bài/chủ đề ngắn gọn thống nhất giữa các câu cùng nội dung.",
     "2. Phân loại chính xác 3 dạng: MCQ (4 phương án A-D), TRUE_FALSE (câu dẫn + passage tư liệu trích dẫn riêng + 4 ý a,b,c,d), SHORT_ANSWER.",
     "3. Không bao giờ để sót ký tự markdown ** hay * thừa vào nội dung; chuẩn hóa mọi công thức toán/lý/hóa/sinh sang LaTeX ($...$, $$...$$).",
     "4. Tự động ghép bảng đáp án ở cuối đề nếu có.",
@@ -240,9 +255,10 @@ function buildBatchEnrichInstruction(aiSolve: boolean): string {
     "1. Sửa lại nếu câu nào bị lỗi tách phương án (A/B/C/D) hoặc lỗi tách 4 ý Đúng/Sai (a/b/c/d) hoặc cần tách đoạn tư liệu vào `passage`.",
     "2. Chuẩn hóa công thức Toán/Lý/Hóa/Sinh sang LaTeX chuẩn ($...$ / $$...$$), KHÔNG thêm ký tự markdown `**` thừa.",
     "3. Đặt `needsImage: true` nếu câu hỏi nhắc tới hình vẽ, đồ thị, sơ đồ, bảng biến thiên, lược đồ.",
+    "4. Gắn trường `lesson` (tên bài/chủ đề ngắn gọn, thống nhất) nếu câu đang chưa có `lesson` rõ ràng; giữ nguyên `lesson` hợp lệ nếu câu đã có.",
     aiSolve
-      ? "4. AI TỰ GIẢI = BẬT: Tự giải chính xác đáp án cho mọi câu đang thiếu đáp án và viết `explanation` ngắn 1 câu."
-      : "4. AI TỰ GIẢI = TẮT: Giữ nguyên đáp án có sẵn, KHÔNG tự đoán đáp án cho câu đang thiếu.",
+      ? "5. AI TỰ GIẢI = BẬT: Tự giải chính xác đáp án cho mọi câu đang thiếu đáp án và viết `explanation` ngắn 1 câu."
+      : "5. AI TỰ GIẢI = TẮT: Giữ nguyên đáp án có sẵn, KHÔNG tự đoán đáp án cho câu đang thiếu.",
   ].join("\n");
 }
 
@@ -269,6 +285,7 @@ async function enrichQuestionsInBatches(
       return {
         index: idx,
         type: q.type,
+        lesson: q.lesson || "",
         text: q.text,
         passage: q.passage || "",
         options: q.type === "MCQ" ? q.options : undefined,
@@ -305,6 +322,9 @@ async function enrichQuestionsInBatches(
       const updated: Question = {
         ...orig,
         type: nextType,
+        lesson:
+          orig.lesson ||
+          (item.lesson ? normalizeLessonLabel(item.lesson) : undefined),
         text: item.text ? sanitizeCleanText(item.text) : orig.text,
         passage: item.passage ? item.passage.trim() : orig.passage,
         needsImage:

@@ -52,9 +52,10 @@ interface ExamSessionProps {
   exam: PublicExam;
   submission: StudentSubmission;
   mode: ExamRunMode;
+  lessonLabel?: string | null;
   goalScore: number | null;
   onComplete: (result: SubmitExamResult, meta: ExamSessionMeta) => void;
-  /** Only used in Quick Practice mode to return to Lobby without submitting */
+  /** Only used in Quick Practice / Lesson Study mode to return to Lobby without submitting */
   onExitPractice?: () => void;
 }
 
@@ -77,6 +78,7 @@ export function ExamSession({
   exam,
   submission,
   mode,
+  lessonLabel = null,
   goalScore,
   onComplete,
   onExitPractice,
@@ -238,6 +240,7 @@ export function ExamSession({
       maxStreak: maxStreakRef.current,
       confidenceMap: confidenceRef.current,
       goalScore,
+      lessonLabel,
       hideRank: isPractice,
     };
 
@@ -273,6 +276,7 @@ export function ExamSession({
     exam.id,
     goalScore,
     isPractice,
+    lessonLabel,
     mode,
     onComplete,
     orderedQuestions,
@@ -679,13 +683,22 @@ export function ExamSession({
 
       {/* MAIN SINGLE-COLUMN FOCUS CONTAINER */}
       <main className="wt-safe-x mx-auto mt-2 w-full max-w-3xl space-y-4 sm:mt-4">
-        {/* Quick Practice Identifier Pill (never clutters Official exam) */}
+        {/* Quick Practice / Lesson Study Identifier Pill (never clutters Official exam) */}
         {isPractice && (
-          <div className="flex items-center justify-between gap-2 px-1">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#043F41] px-3.5 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[#2DD4BF] shadow-sm">
-              <Sparkles className="h-3 w-3" />
-              Luyện nhanh • Không tính điểm
-            </span>
+          <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#043F41] px-3.5 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-[#2DD4BF] shadow-sm">
+                <Sparkles className="h-3 w-3" />
+                {lessonLabel
+                  ? "Luyện theo bài • Không tính BXH"
+                  : "Luyện nhanh • Không tính điểm"}
+              </span>
+              {lessonLabel && (
+                <span className="wt-chip-soft max-w-[220px] truncate rounded-full px-3 py-1 text-[10px] font-bold">
+                  {lessonLabel}
+                </span>
+              )}
+            </div>
             {onExitPractice && (
               <button
                 type="button"

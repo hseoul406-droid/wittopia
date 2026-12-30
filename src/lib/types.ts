@@ -29,6 +29,8 @@ export interface PublicQuestion {
   id: string;
   type: QuestionType;
   text: string;
+  /** Optional lesson / topic label (e.g. "Bài 1: Liên hợp quốc") */
+  lesson?: string | null;
   /** Optional source passage / quote + citation for TRUE_FALSE or reading questions */
   passage?: string | null;
   options: Record<OptionKey, string>;
@@ -171,8 +173,17 @@ export interface ExamSessionMeta {
   maxStreak: number;
   confidenceMap: Record<string, ConfidenceLevel>;
   goalScore: number | null;
-  /** Hide leaderboard rank on result & story card (always true in quick practice) */
+  /** Present when student practices a specific lesson slice (never ranked on public leaderboard) */
+  lessonLabel?: string | null;
+  /** Hide leaderboard rank on result & story card (always true in quick practice / lesson practice) */
   hideRank?: boolean;
+}
+
+export interface ClassifyLessonsResponse {
+  lessons: string[];
+  assignments: { index: number; lesson: string }[];
+  engine: "gemini" | "local-fallback";
+  model?: string;
 }
 
 export interface PublicLeaderboardEntry {

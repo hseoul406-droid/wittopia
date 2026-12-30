@@ -1,6 +1,7 @@
 import { getSupabaseBrowserClient } from "./supabase/client";
 import { isSupabaseConfigured } from "./supabase/config";
 import type {
+  ClassifyLessonsResponse,
   Exam,
   InstantCheckResult,
   ParseExamResponse,
@@ -366,6 +367,37 @@ class QuziaExamService {
       body: formData,
     });
     return parseJson<ParseExamResponse>(res);
+  }
+
+  /**
+   * Calls protected `/api/teacher/classify-lessons` to analyze and tag every question
+   * in a new or existing long exam (150-200+ questions) with consistent `lesson` labels.
+   */
+  async classifyExamLessons(params: {
+    examTitle?: string;
+    subject?: string;
+    questions: {
+      index: number;
+      text: string;
+      passage?: string | null;
+      currentLesson?: string | null;
+    }[];
+  }): Promise<ClassifyLessonsResponse> {
+    const res = await fetch("/api/teacher/classify-lessons", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        examTitle: params.examTitle,
+        subject: params.subject,
+        questions: params.questions.map((q) => ({
+          index: q.index,
+          text: q.text,
+          ...(q.passage ? { passage: q.passage } : {}),
+          ...(q.currentLesson ? { currentLesson: q.currentLesson } : {}),
+        })),
+      }),
+    });
+    return parseJson<ClassifyLessonsResponse>(res);
   }
 
   /**

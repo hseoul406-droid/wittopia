@@ -28,6 +28,7 @@ export function TeacherWorkspace({ teacher }: TeacherWorkspaceProps) {
 
   const [creatorOpen, setCreatorOpen] = useState(false);
   const [editingExam, setEditingExam] = useState<Exam | null>(null);
+  const [autoClassifyOnOpen, setAutoClassifyOnOpen] = useState(false);
 
   const fetchAll = useCallback(async () => {
     try {
@@ -74,6 +75,16 @@ export function TeacherWorkspace({ teacher }: TeacherWorkspaceProps) {
     const saved = await examService.saveTeacherExam(exam);
     await fetchAll();
     setSelectedExamId(saved.id);
+  };
+
+  const handleSaveSplitExams = async (splitExams: Exam[]) => {
+    let firstSavedId = "";
+    for (const childExam of splitExams) {
+      const saved = await examService.saveTeacherExam(childExam);
+      if (!firstSavedId) firstSavedId = saved.id;
+    }
+    await fetchAll();
+    if (firstSavedId) setSelectedExamId(firstSavedId);
   };
 
   const handleDeleteExam = async (examId: string) => {
@@ -124,6 +135,7 @@ export function TeacherWorkspace({ teacher }: TeacherWorkspaceProps) {
         realtimeConnected={realtimeConnected}
         onOpenCreateExam={() => {
           setEditingExam(null);
+          setAutoClassifyOnOpen(false);
           setCreatorOpen(true);
         }}
         onSignOut={() => void handleSignOut()}
@@ -173,10 +185,17 @@ export function TeacherWorkspace({ teacher }: TeacherWorkspaceProps) {
             onSelectExam={setSelectedExamId}
             onOpenCreate={() => {
               setEditingExam(null);
+              setAutoClassifyOnOpen(false);
               setCreatorOpen(true);
             }}
             onOpenEdit={(exam) => {
               setEditingExam(exam);
+              setAutoClassifyOnOpen(false);
+              setCreatorOpen(true);
+            }}
+            onOpenSplitByLesson={(exam) => {
+              setEditingExam(exam);
+              setAutoClassifyOnOpen(true);
               setCreatorOpen(true);
             }}
             onToggleLive={handleToggleLive}
@@ -194,11 +213,23 @@ export function TeacherWorkspace({ teacher }: TeacherWorkspaceProps) {
       />
 
       <ExamCreatorModal
-        key={editingExam ? editingExam.id : creatorOpen ? "new-exam" : "closed"}
+        key={
+          editingExam
+            ? `${editingExam.id}-${autoClassifyOnOpen ? "split" : "edit"}`
+            : creatorOpen
+            ? "new-exam"
+            : "closed"
+        }
         open={creatorOpen}
         editingExam={editingExam}
-        onClose={() => setCreatorOpen(false)}
+        existingExamCodes={exams.map((e) => e.code)}
+        autoClassifyOnOpen={autoClassifyOnOpen}
+        onClose={() => {
+          setCreatorOpen(false);
+          setAutoClassifyOnOpen(false);
+        }}
         onSave={handleSaveExam}
+        onSaveMany={handleSaveSplitExams}
         onDelete={handleDeleteExam}
       />
     </div>

@@ -27,13 +27,25 @@ import type { Exam, NebulaTheme, Question, QuestionType } from "@/lib/types";
 import { examService, generateRoomCode } from "@/lib/examService";
 import { hasCompleteAnswer } from "@/lib/grading";
 import { QUICK_PASTE_SAMPLE } from "@/lib/examParser";
+import {
+  buildSplitExamsByLesson,
+  groupQuestionsByLesson,
+  UNASSIGNED_LESSON_LABEL,
+} from "@/lib/lessonUtils";
 import { QuestionReviewCard } from "./QuestionReviewCard";
+import {
+  LessonOrganizerPanel,
+  type LessonSaveMode,
+} from "./LessonOrganizerPanel";
 
 interface ExamCreatorModalProps {
   open: boolean;
   editingExam?: Exam | null;
+  existingExamCodes?: string[];
+  autoClassifyOnOpen?: boolean;
   onClose: () => void;
   onSave: (exam: Exam) => Promise<void>;
+  onSaveMany?: (exams: Exam[]) => Promise<void>;
   onDelete?: (examId: string) => Promise<void>;
 }
 
@@ -105,8 +117,11 @@ function toLocalDatetimeInput(iso?: string | null): string {
 export function ExamCreatorModal({
   open,
   editingExam,
+  existingExamCodes = [],
+  autoClassifyOnOpen = false,
   onClose,
   onSave,
+  onSaveMany,
   onDelete,
 }: ExamCreatorModalProps) {
   const [title, setTitle] = useState(editingExam?.title ?? "");
@@ -157,12 +172,20 @@ export function ExamCreatorModal({
 
   // Review filter & highlight state
   const [filterTab, setFilterTab] = useState<FilterTab>("all");
+  const [selectedLessonFilter, setSelectedLessonFilter] = useState<string | null>(
+    null
+  );
+  const [lessonSaveMode, setLessonSaveMode] = useState<LessonSaveMode>("single");
+  const [classifyingLessons, setClassifyingLessons] = useState(false);
+  const [classifyBadge, setClassifyBadge] = useState("");
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
   const [errorBadge, setErrorBadge] = useState("");
   const [saving, setSaving] = useState(false);
+  const [savingLabel, setSavingLabel] = useState("");
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cardRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const autoClassifiedRef = useRef(false);
 
   // Smooth animated progress while AI parses long 40-50 question exams
   useEffect(() => {
@@ -193,15 +216,93 @@ export function ExamCreatorModal({
     [questions]
   );
 
+  const lessonGroups = useMemo(() => {
+    const hasAny = questions.some((q) => Boolean(q.lesson?.trim()));
+    return hasAny ? groupQuestionsByLesson(questions, true) : [];
+  }, [questions]);
+
+  const availableLessons = useMemo(
+    () =>
+      lessonGroups
+        .map((g) => g.name)
+        .filter((name) => name !== UNASSIGNED_LESSON_LABEL),
+    [lessonGroups]
+  );
+
   const visibleQuestions = useMemo(() => {
     return questions
       .map((q, origIdx) => ({ q, origIdx }))
       .filter(({ q }) => {
-        if (filterTab === "missing_answer") return !hasCompleteAnswer(q);
-        if (filterTab === "needs_image") return Boolean(q.needsImage && !q.imageUrl);
+        if (filterTab === "missing_answer" && hasCompleteAnswer(q)) return false;
+        if (filterTab === "needs_image" && !(q.needsImage && !q.imageUrl)) {
+          return false;
+        }
+        if (selectedLessonFilter !== null) {
+          const curLesson = q.lesson?.trim() || UNASSIGNED_LESSON_LABEL;
+          if (curLesson !== selectedLessonFilter) return false;
+        }
         return true;
       });
-  }, [questions, filterTab]);
+  }, [questions, filterTab, selectedLessonFilter]);
+
+  const handleClassifyLessons = async () => {
+    const valid = questions
+      .map((q, idx) => ({ q, idx }))
+      .filter(({ q }) => q.text.trim().length > 0);
+    if (valid.length < 2) {
+      setErrorBadge("CẦN ÍT NHẤT 2 CÂU");
+      return;
+    }
+
+    setClassifyingLessons(true);
+    setErrorBadge("");
+    setClassifyBadge("");
+
+    try {
+      const res = await examService.classifyExamLessons({
+        examTitle: title.trim() || editingExam?.title || "",
+        subject,
+        questions: valid.map(({ q, idx }) => ({
+          index: idx,
+          text: q.text,
+          passage: q.passage,
+          currentLesson: q.lesson,
+        })),
+      });
+
+      const lessonByIdx = new Map<number, string>();
+      for (const a of res.assignments) {
+        lessonByIdx.set(a.index, a.lesson);
+      }
+
+      setQuestions((prev) =>
+        prev.map((q, idx) => {
+          const assigned = lessonByIdx.get(idx);
+          return assigned ? { ...q, lesson: assigned } : q;
+        })
+      );
+      setClassifyBadge(res.engine === "gemini" ? "GEMINI AI" : "CHIA TỰ ĐỘNG");
+      setSelectedLessonFilter(null);
+    } catch (err) {
+      setErrorBadge(err instanceof Error ? err.message : "LỖI CHIA BÀI");
+    } finally {
+      setClassifyingLessons(false);
+    }
+  };
+
+  // Trigger AI classification automatically when opened via Dashboard "CHIA BÀI AI" shortcut
+  useEffect(() => {
+    if (
+      open &&
+      autoClassifyOnOpen &&
+      !autoClassifiedRef.current &&
+      questions.length >= 2
+    ) {
+      autoClassifiedRef.current = true;
+      void handleClassifyLessons();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, autoClassifyOnOpen]);
 
   const handleFilePick = (file: File | null) => {
     if (!file) return;
@@ -260,6 +361,7 @@ export function ExamCreatorModal({
 
   const jumpToQuestion = (id: string) => {
     setFilterTab("all");
+    setSelectedLessonFilter(null);
     setHighlightedId(id);
     window.setTimeout(() => {
       cardRefs.current[id]?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -319,12 +421,25 @@ export function ExamCreatorModal({
     };
 
     try {
-      await onSave(payload);
+      const canSplitNow =
+        lessonSaveMode === "split" &&
+        lessonGroups.length >= 2 &&
+        Boolean(onSaveMany);
+
+      if (canSplitNow && onSaveMany) {
+        const splitExams = buildSplitExamsByLesson(payload, existingExamCodes);
+        setSavingLabel(`ĐANG TÁCH ${splitExams.length} ĐỀ...`);
+        await onSaveMany(splitExams);
+      } else {
+        setSavingLabel("ĐANG LƯU...");
+        await onSave(payload);
+      }
       onClose();
     } catch (err) {
       setErrorBadge(err instanceof Error ? err.message : "LỖI XUẤT BẢN");
     } finally {
       setSaving(false);
+      setSavingLabel("");
     }
   };
 
@@ -636,6 +751,20 @@ export function ExamCreatorModal({
                 )}
               </AnimatePresence>
 
+              {/* AI LESSON ORGANIZER (Preview / Rename / Merge / Split vs Single Save) */}
+              <LessonOrganizerPanel
+                questions={questions}
+                durationMinutes={durationMinutes}
+                selectedLessonFilter={selectedLessonFilter}
+                saveMode={lessonSaveMode}
+                classifying={classifyingLessons}
+                classifyEngineBadge={classifyBadge}
+                onSelectLessonFilter={setSelectedLessonFilter}
+                onChangeSaveMode={setLessonSaveMode}
+                onRunAiClassify={handleClassifyLessons}
+                onUpdateQuestions={setQuestions}
+              />
+
               {/* FILTER PILLS + QUICK ADD QUESTION BUTTONS */}
               <div className="flex flex-wrap items-center justify-between gap-2.5">
                 <div className="flex flex-wrap items-center gap-1.5 rounded-full border border-white/20 bg-[#033234] p-1">
@@ -734,6 +863,7 @@ export function ExamCreatorModal({
                         index={origIdx}
                         highlighted={highlightedId === q.id}
                         canDelete={questions.length > 0}
+                        availableLessons={availableLessons}
                         onChange={(updated) =>
                           setQuestions((prev) =>
                             prev.map((item) => (item.id === q.id ? updated : item))
@@ -934,8 +1064,12 @@ export function ExamCreatorModal({
                     ) : (
                       <Rocket className="h-3.5 w-3.5" />
                     )}
-                    {missingAnswerIds.length > 0
+                    {saving
+                      ? savingLabel || "ĐANG LƯU..."
+                      : missingAnswerIds.length > 0
                       ? `THIẾU ${missingAnswerIds.length} ĐÁP ÁN`
+                      : lessonSaveMode === "split" && lessonGroups.length >= 2
+                      ? `TÁCH THÀNH ${lessonGroups.length} ĐỀ`
                       : "XUẤT BẢN"}
                   </button>
                 </div>

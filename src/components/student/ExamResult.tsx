@@ -82,6 +82,7 @@ export function ExamResult({
 
   const mode = sessionMeta?.mode ?? "official";
   const isPractice = mode === "quick_practice";
+  const lessonLabel = sessionMeta?.lessonLabel ?? null;
   const goalScore = sessionMeta?.goalScore ?? null;
   const maxStreak = sessionMeta?.maxStreak ?? 0;
 
@@ -188,8 +189,9 @@ export function ExamResult({
       .map((q) => q.id);
     syncWrongQuestionHistory(exam.id, wrongIds, correctIds);
 
+    const historyScopeId = lessonLabel ? `${exam.id}::${lessonLabel}` : exam.id;
     const updatedHistory = appendAttemptHistory(
-      exam.id,
+      historyScopeId,
       submission.studentName,
       {
         id: submission.id,
@@ -206,6 +208,7 @@ export function ExamResult({
   }, [
     exam.id,
     exam.questions,
+    lessonLabel,
     maxStreak,
     mode,
     reviewMap,
@@ -324,6 +327,7 @@ export function ExamResult({
       rank: effectiveRank,
       hideRank,
       mode,
+      lessonLabel,
       dateLabel,
     };
   }, [
@@ -333,6 +337,7 @@ export function ExamResult({
     exam.title,
     goalScore,
     hideRank,
+    lessonLabel,
     maxStreak,
     mode,
     submission.correctCount,
@@ -441,10 +446,19 @@ export function ExamResult({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 {isPractice ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#2DD4BF]/20 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[#5EEAD4] ring-1 ring-[#2DD4BF]/40">
-                    <Sparkles className="h-3 w-3" />
-                    Luyện nhanh • Không tính điểm
-                  </span>
+                  <>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#2DD4BF]/20 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-[#5EEAD4] ring-1 ring-[#2DD4BF]/40">
+                      <Sparkles className="h-3 w-3" />
+                      {lessonLabel
+                        ? "Luyện theo bài • Không tính BXH"
+                        : "Luyện nhanh • Không tính điểm"}
+                    </span>
+                    {lessonLabel && (
+                      <span className="max-w-[240px] truncate rounded-full border border-white/25 bg-white/10 px-3 py-1 text-[10px] font-bold text-[#F5FAFA]">
+                        {lessonLabel}
+                      </span>
+                    )}
+                  </>
                 ) : (
                   <span className="rounded-full border border-white/25 bg-white/10 px-3.5 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#E4F4F1]">
                     {exam.code} · {submission.studentName}

@@ -4,6 +4,7 @@ import React, { useRef, useState } from "react";
 import { motion } from "framer-motion";
 import {
   AlertCircle,
+  BookOpen,
   Check,
   ImagePlus,
   Loader2,
@@ -26,6 +27,7 @@ interface QuestionReviewCardProps {
   index: number;
   highlighted?: boolean;
   canDelete: boolean;
+  availableLessons?: string[];
   onChange: (updated: Question) => void;
   onDelete: () => void;
 }
@@ -41,6 +43,7 @@ export function QuestionReviewCard({
   index,
   highlighted = false,
   canDelete,
+  availableLessons = [],
   onChange,
   onDelete,
 }: QuestionReviewCardProps) {
@@ -166,6 +169,18 @@ export function QuestionReviewCard({
             {TYPE_LABELS[qType]}
           </span>
 
+          {question.lesson && (
+            <button
+              type="button"
+              onClick={() => setEditing(true)}
+              title="Bấm để đổi bài của câu này"
+              className="inline-flex max-w-[200px] items-center gap-1 truncate rounded-full bg-[#043F41]/10 px-2.5 py-0.5 text-[10px] font-bold text-[#064C4F] hover:bg-[#043F41] hover:text-[#2DD4BF]"
+            >
+              <BookOpen className="h-3 w-3 shrink-0" />
+              <span className="truncate">{question.lesson}</span>
+            </button>
+          )}
+
           {missingAnswer && (
             <span className="inline-flex items-center gap-1 rounded-full bg-[#FFE4E6] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#BE123C]">
               <AlertCircle className="h-3 w-3" />
@@ -274,6 +289,31 @@ export function QuestionReviewCard({
                 {TYPE_LABELS[t]}
               </button>
             ))}
+          </div>
+
+          {/* Optional Lesson / Topic Assignment */}
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex min-w-[200px] flex-1 items-center gap-2 rounded-full border border-[#043F41]/15 bg-white px-3.5 py-1.5">
+              <BookOpen className="h-3.5 w-3.5 shrink-0 text-[#0D9488]" />
+              <input
+                type="text"
+                list={`lesson-opts-${question.id}`}
+                value={question.lesson ?? ""}
+                onChange={(e) =>
+                  onChange({ ...question, lesson: e.target.value || null })
+                }
+                placeholder="Bài / Chủ đề (VD: Bài 1: Liên hợp quốc)"
+                maxLength={64}
+                className="w-full bg-transparent text-xs font-semibold text-[#043F41] placeholder:font-normal placeholder:text-[#043F41]/40 focus:outline-none"
+              />
+              {availableLessons.length > 0 && (
+                <datalist id={`lesson-opts-${question.id}`}>
+                  {availableLessons.map((l) => (
+                    <option key={l} value={l} />
+                  ))}
+                </datalist>
+              )}
+            </div>
           </div>
 
           {/* Prompt Editor + Live KaTeX Preview */}

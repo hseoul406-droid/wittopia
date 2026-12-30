@@ -22,6 +22,7 @@ export interface AchievementCardData {
   rank: number;
   hideRank?: boolean;
   mode: ExamRunMode;
+  lessonLabel?: string | null;
   dateLabel: string;
 }
 
@@ -273,10 +274,11 @@ function renderStoryCanvas(
   ctx.textBaseline = "middle";
   ctx.fillText("✦  WITTOPIA", cardX + 66 + 145, cardY + 76 + 35);
 
-  const rightBadgeLabel =
-    data.mode === "quick_practice"
-      ? "LUYỆN NHANH"
-      : (data.subject || data.examCode).toUpperCase();
+  const rightBadgeLabel = data.lessonLabel
+    ? "LUYỆN THEO BÀI"
+    : data.mode === "quick_practice"
+    ? "LUYỆN NHANH"
+    : (data.subject || data.examCode).toUpperCase();
   ctx.font = '700 24px "Be Vietnam Pro", sans-serif';
   const badgeW = Math.min(340, Math.max(180, ctx.measureText(rightBadgeLabel).width + 64));
   drawRoundedRect(ctx, cardX + cardW - 66 - badgeW, cardY + 76, badgeW, 68, 34);
@@ -289,7 +291,10 @@ function renderStoryCanvas(
   ctx.font = '700 44px "Be Vietnam Pro", sans-serif';
   ctx.fillStyle = inkPrimary;
   ctx.textAlign = "center";
-  const titleLines = wrapTextLines(ctx, data.examTitle, cardW - 140, 2);
+  const displayHeadline = data.lessonLabel
+    ? `${data.examTitle} · ${data.lessonLabel}`
+    : data.examTitle;
+  const titleLines = wrapTextLines(ctx, displayHeadline, cardW - 140, 2);
   const titleStartY = cardY + 230;
   titleLines.forEach((line, idx) => {
     ctx.fillText(line, CANVAS_W / 2, titleStartY + idx * 58);

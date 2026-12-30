@@ -33,6 +33,7 @@ export default function StudentPortalPage() {
   const [practiceError, setPracticeError] = useState("");
 
   const [runMode, setRunMode] = useState<ExamRunMode>("official");
+  const [activeLessonLabel, setActiveLessonLabel] = useState<string | null>(null);
   const [activeExam, setActiveExam] = useState<PublicExam | null>(null);
   const [activeSubmission, setActiveSubmission] =
     useState<StudentSubmission | null>(null);
@@ -81,6 +82,7 @@ export default function StudentPortalPage() {
       setStudentClass(params.studentClass);
       setGoalScore(params.goalScore);
       setRunMode("official");
+      setActiveLessonLabel(null);
       setActiveExam(exam);
       setActiveSubmission(submission);
       setGradedResult(null);
@@ -94,12 +96,13 @@ export default function StudentPortalPage() {
     }
   };
 
-  // Quick Practice entry: strictly honors Admin lock, writes ZERO rows to Supabase
+  // Quick Practice / Lesson Study entry: strictly honors Admin lock, writes ZERO rows to Supabase
   const handleStartQuickPractice = async (
     config: QuickPracticeStartConfig & {
       studentName: string;
       studentClass: string;
       goalScore: number | null;
+      lessonLabel?: string | null;
     }
   ) => {
     setStartingPractice(true);
@@ -148,7 +151,9 @@ export default function StudentPortalPage() {
         examId: freshExam.id,
         examCode: freshExam.code,
         studentUid: "local-practice",
-        studentName: config.studentName || "Ôn nhanh",
+        studentName:
+          config.studentName ||
+          (config.lessonLabel ? "Luyện theo bài" : "Ôn nhanh"),
         studentClass: config.studentClass || "",
         status: "in_progress",
         answers: {},
@@ -165,6 +170,7 @@ export default function StudentPortalPage() {
       if (config.studentClass) setStudentClass(config.studentClass);
       setGoalScore(config.goalScore);
       setRunMode("quick_practice");
+      setActiveLessonLabel(config.lessonLabel ?? null);
       setActiveExam(slicedExam);
       setActiveSubmission(syntheticSubmission);
       setGradedResult(null);
@@ -199,9 +205,11 @@ export default function StudentPortalPage() {
         questions: activeExam.questions,
         durationMinutes: activeExam.settings.durationMinutes,
         selectionMode: "random",
-        studentName: studentName || "Ôn nhanh",
+        studentName:
+          studentName || (activeLessonLabel ? "Luyện theo bài" : "Ôn nhanh"),
         studentClass,
         goalScore,
+        lessonLabel: activeLessonLabel,
       });
       return;
     }
@@ -263,6 +271,7 @@ export default function StudentPortalPage() {
                 exam={activeExam}
                 submission={activeSubmission}
                 mode={runMode}
+                lessonLabel={activeLessonLabel}
                 goalScore={goalScore}
                 onComplete={handleExamComplete}
                 onExitPractice={

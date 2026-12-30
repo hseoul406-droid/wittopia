@@ -173,21 +173,34 @@ export async function POST(request: Request) {
     await admin.from("questions").delete().eq("exam_id", normalized.id);
 
     if (normalized.questions.length > 0) {
-      const qPayload = normalized.questions.map((q, idx) => ({
-        id: q.id,
-        exam_id: normalized.id,
-        order_index: idx,
-        question_type: q.type,
-        text: q.text,
-        passage: q.passage ?? null,
-        option_a: q.options?.A ?? "",
-        option_b: q.options?.B ?? "",
-        option_c: q.options?.C ?? "",
-        option_d: q.options?.D ?? "",
-        statements: q.type === "TRUE_FALSE" ? q.statements ?? null : null,
-        image_url: q.imageUrl ?? null,
-        needs_image: Boolean(q.needsImage && !q.imageUrl),
-      }));
+      const qPayload = normalized.questions.map((q, idx) => {
+        const cleanLesson = q.lesson?.trim() || "";
+        const packedStatements =
+          q.type === "TRUE_FALSE"
+            ? {
+                ...(q.statements ?? { a: "", b: "", c: "", d: "" }),
+                ...(cleanLesson ? { __lesson: cleanLesson } : {}),
+              }
+            : cleanLesson
+            ? { __lesson: cleanLesson }
+            : null;
+
+        return {
+          id: q.id,
+          exam_id: normalized.id,
+          order_index: idx,
+          question_type: q.type,
+          text: q.text,
+          passage: q.passage ?? null,
+          option_a: q.options?.A ?? "",
+          option_b: q.options?.B ?? "",
+          option_c: q.options?.C ?? "",
+          option_d: q.options?.D ?? "",
+          statements: packedStatements,
+          image_url: q.imageUrl ?? null,
+          needs_image: Boolean(q.needsImage && !q.imageUrl),
+        };
+      });
 
       const { error: qErr } = await admin.from("questions").insert(qPayload);
       if (qErr) {

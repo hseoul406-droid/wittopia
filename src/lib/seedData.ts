@@ -24,6 +24,7 @@ export const SEED_EXAMS: Exam[] = [
       {
         id: "t1",
         type: "MCQ",
+        lesson: "Bài 1: Đơn điệu & Cực trị",
         text: "Hàm số $y = x^3 - 3x + 2$ đồng biến trên khoảng nào dưới đây?",
         options: {
           A: "$(-1; 1)$",
@@ -37,6 +38,7 @@ export const SEED_EXAMS: Exam[] = [
       {
         id: "t2",
         type: "MCQ",
+        lesson: "Bài 1: Đơn điệu & Cực trị",
         text: "Số điểm cực trị của hàm số $y = x^4 - 2x^2 + 5$ là bao nhiêu?",
         options: { A: "$1$", B: "$2$", C: "$3$", D: "$0$" },
         correctOption: "C",
@@ -44,6 +46,7 @@ export const SEED_EXAMS: Exam[] = [
       {
         id: "t3",
         type: "MCQ",
+        lesson: "Bài 2: Tiệm cận & GTLN-GTNN",
         text: "Tiệm cận đứng của đồ thị hàm số $y = \\dfrac{2x - 1}{x + 3}$ là đường thẳng nào?",
         options: { A: "$x = -3$", B: "$x = 2$", C: "$y = 2$", D: "$x = 3$" },
         correctOption: "A",
@@ -51,6 +54,7 @@ export const SEED_EXAMS: Exam[] = [
       {
         id: "t4",
         type: "MCQ",
+        lesson: "Bài 2: Tiệm cận & GTLN-GTNN",
         text: "Giá trị lớn nhất của hàm số $y = -x^2 + 4x - 1$ trên đoạn $[0; 3]$ bằng:",
         options: { A: "$2$", B: "$3$", C: "$4$", D: "$-1$" },
         correctOption: "B",
@@ -58,6 +62,7 @@ export const SEED_EXAMS: Exam[] = [
       {
         id: "t5",
         type: "MCQ",
+        lesson: "Bài 3: Mũ & Logarit",
         text: "Đạo hàm của hàm số $y = 2^x$ là:",
         options: {
           A: "$\\dfrac{2^x}{\\ln 2}$",
@@ -70,6 +75,7 @@ export const SEED_EXAMS: Exam[] = [
       {
         id: "t6",
         type: "MCQ",
+        lesson: "Bài 2: Tiệm cận & GTLN-GTNN",
         text: "Tiệm cận ngang của đồ thị hàm số $y = \\dfrac{3x + 5}{x - 1}$ là:",
         options: { A: "$y = 1$", B: "$y = -5$", C: "$y = 3$", D: "$x = 3$" },
         correctOption: "C",
@@ -77,6 +83,7 @@ export const SEED_EXAMS: Exam[] = [
       {
         id: "t7",
         type: "MCQ",
+        lesson: "Bài 3: Mũ & Logarit",
         text: "Nghiệm của phương trình $\\log_2(x - 1) = 3$ là:",
         options: { A: "$x = 7$", B: "$x = 8$", C: "$x = 9$", D: "$x = 10$" },
         correctOption: "C",
@@ -84,6 +91,7 @@ export const SEED_EXAMS: Exam[] = [
       {
         id: "t8",
         type: "MCQ",
+        lesson: "Bài 4: Nguyên hàm & Tích phân",
         text: "Nguyên hàm của hàm số $f(x) = \\cos(2x)$ là:",
         options: {
           A: "$\\dfrac{1}{2}\\sin(2x) + C$",
@@ -96,6 +104,7 @@ export const SEED_EXAMS: Exam[] = [
       {
         id: "t9",
         type: "TRUE_FALSE",
+        lesson: "Bài 1: Đơn điệu & Cực trị",
         text: "Cho hàm số $f(x) = x^3 - 3x^2 + 4$. Xét tính đúng sai của các mệnh đề sau:",
         options: { A: "", B: "", C: "", D: "" },
         statements: {
@@ -110,6 +119,7 @@ export const SEED_EXAMS: Exam[] = [
       {
         id: "t10",
         type: "SHORT_ANSWER",
+        lesson: "Bài 4: Nguyên hàm & Tích phân",
         text: "Tính giá trị tích phân $I = \\int_0^1 (3x^2 + 1)\\,dx$.",
         options: { A: "", B: "", C: "", D: "" },
         shortAnswers: ["2", "2.0", "2,0"],

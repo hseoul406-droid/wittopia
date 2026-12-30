@@ -46,6 +46,7 @@ export function stripExamAnswers(exam: Exam): PublicExam {
       id: q.id,
       type: q.type || "MCQ",
       text: q.text,
+      ...(q.lesson ? { lesson: q.lesson } : {}),
       ...(q.passage ? { passage: q.passage } : {}),
       options: q.options ?? { A: "", B: "", C: "", D: "" },
       ...(q.statements ? { statements: q.statements } : {}),

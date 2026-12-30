@@ -332,7 +332,7 @@ export function PublicLeaderboardPanel({
         <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#2DD4BF]" />
         <span>
           {isPracticeMode
-            ? "Chỉ tính lần thi chính thức đầu tiên · Lượt Ôn nhanh không vào BXH"
+            ? "Chỉ lượt làm Toàn bộ đề ở chế độ Thi chính thức mới vào BXH"
             : `Ghi nhận lần thi chính thức đầu tiên · ${data.totalRanked} thí sinh`}
         </span>
       </div>

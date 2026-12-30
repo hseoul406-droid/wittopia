@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import {
   AlertTriangle,
+  BookOpen,
   Check,
   CheckCircle2,
   Clock,
@@ -16,10 +17,12 @@ import {
   Power,
   Repeat,
   RotateCcw,
+  Sparkles,
   Trophy,
 } from "lucide-react";
 import type { Exam, StudentSubmission } from "@/lib/types";
 import { computeRoomStats } from "@/lib/examService";
+import { groupQuestionsByLesson } from "@/lib/lessonUtils";
 import { NotchedBox } from "@/components/ui/NotchedBox";
 import { RibbonTitle } from "@/components/ui/RibbonTitle";
 import { ScoreChartCard } from "./ScoreChartCard";
@@ -33,6 +36,7 @@ interface TeacherDashboardProps {
   onSelectExam: (examId: string) => void;
   onOpenCreate: () => void;
   onOpenEdit: (exam: Exam) => void;
+  onOpenSplitByLesson?: (exam: Exam) => void;
   onToggleLive: (examId: string) => Promise<void>;
   onTogglePublicLeaderboard: (examId: string) => Promise<void>;
   onDeleteSubmission: (submissionId: string) => Promise<void>;
@@ -47,6 +51,7 @@ export function TeacherDashboard({
   onSelectExam,
   onOpenCreate,
   onOpenEdit,
+  onOpenSplitByLesson,
   onToggleLive,
   onTogglePublicLeaderboard,
   onDeleteSubmission,
@@ -66,6 +71,10 @@ export function TeacherDashboard({
   );
 
   const stats = useMemo(() => computeRoomStats(roomSubmissions), [roomSubmissions]);
+  const activeLessonCount = useMemo(
+    () => (activeExam ? groupQuestionsByLesson(activeExam.questions).length : 0),
+    [activeExam]
+  );
 
   const handleCopyCode = async () => {
     if (!activeExam) return;
@@ -228,14 +237,27 @@ export function TeacherDashboard({
                   </span>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => onOpenEdit(activeExam)}
-                  className="inline-flex items-center gap-1 rounded-full border border-white/25 bg-[#064C4F] px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[#EDF4F3] transition-colors hover:bg-white hover:text-[#043F41]"
-                >
-                  <Pencil className="h-3 w-3" />
-                  SỬA
-                </button>
+                <div className="flex items-center gap-1.5">
+                  {onOpenSplitByLesson && activeExam.questions.length >= 2 && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenSplitByLesson(activeExam)}
+                      title="Phân tích chia bài bằng AI cho đề này"
+                      className="inline-flex items-center gap-1 rounded-full bg-[#2DD4BF]/20 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[#5EEAD4] ring-1 ring-[#2DD4BF]/45 transition-colors hover:bg-[#2DD4BF] hover:text-[#043F41]"
+                    >
+                      <Sparkles className="h-3 w-3" />
+                      CHIA BÀI AI
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => onOpenEdit(activeExam)}
+                    className="inline-flex items-center gap-1 rounded-full border border-white/25 bg-[#064C4F] px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[#EDF4F3] transition-colors hover:bg-white hover:text-[#043F41]"
+                  >
+                    <Pencil className="h-3 w-3" />
+                    SỬA
+                  </button>
+                </div>
               </div>
 
               {/* Monumental 1-Tap Copy Room Code */}
@@ -262,6 +284,12 @@ export function TeacherDashboard({
                     <Layers className="h-3 w-3 text-[#2DD4BF]" />
                     {activeExam.questions.length} CÂU
                   </span>
+                  {activeLessonCount >= 2 && (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-[#2DD4BF]/35 bg-[#2DD4BF]/15 px-2.5 py-1 text-[10px] font-bold text-[#5EEAD4]">
+                      <BookOpen className="h-3 w-3" />
+                      {activeLessonCount} BÀI
+                    </span>
+                  )}
                   <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-[#064C4F]/80 px-2.5 py-1 text-[10px] font-bold text-[#CBE3E0]">
                     <Repeat className="h-3 w-3 text-[#2DD4BF]" />
                     {activeExam.settings.maxAttempts === 0

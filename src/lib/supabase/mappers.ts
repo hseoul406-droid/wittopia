@@ -33,6 +33,12 @@ export interface DbExamRow {
   created_at: string;
 }
 
+export type DbStatementsJson = Partial<Record<StatementKey, string>> & {
+  __lesson?: string | null;
+  lesson?: string | null;
+  topic?: string | null;
+};
+
 export interface DbQuestionRow {
   id: string;
   exam_id: string;
@@ -44,7 +50,7 @@ export interface DbQuestionRow {
   option_b?: string | null;
   option_c?: string | null;
   option_d?: string | null;
-  statements?: Record<StatementKey, string> | null;
+  statements?: DbStatementsJson | null;
   image_url?: string | null;
   needs_image?: boolean | null;
 }
@@ -80,10 +86,30 @@ export interface DbSubmissionRow {
 
 export function mapDbQuestionToPublic(row: DbQuestionRow): PublicQuestion {
   const type: QuestionType = row.question_type || "MCQ";
+  const rawMeta =
+    row.statements && typeof row.statements === "object" ? row.statements : null;
+
+  const rawLesson =
+    (typeof rawMeta?.__lesson === "string" && rawMeta.__lesson.trim()) ||
+    (typeof rawMeta?.lesson === "string" && rawMeta.lesson.trim()) ||
+    (typeof rawMeta?.topic === "string" && rawMeta.topic.trim()) ||
+    "";
+
+  const cleanStatements: Record<StatementKey, string> | undefined =
+    type === "TRUE_FALSE" && rawMeta
+      ? {
+          a: typeof rawMeta.a === "string" ? rawMeta.a : "",
+          b: typeof rawMeta.b === "string" ? rawMeta.b : "",
+          c: typeof rawMeta.c === "string" ? rawMeta.c : "",
+          d: typeof rawMeta.d === "string" ? rawMeta.d : "",
+        }
+      : undefined;
+
   return {
     id: row.id,
     type,
     text: row.text,
+    ...(rawLesson ? { lesson: rawLesson } : {}),
     ...(row.passage ? { passage: row.passage } : {}),
     options: {
       A: row.option_a ?? "",
@@ -91,7 +117,7 @@ export function mapDbQuestionToPublic(row: DbQuestionRow): PublicQuestion {
       C: row.option_c ?? "",
       D: row.option_d ?? "",
     },
-    ...(row.statements ? { statements: row.statements } : {}),
+    ...(cleanStatements ? { statements: cleanStatements } : {}),
     ...(row.image_url ? { imageUrl: row.image_url } : {}),
     ...(row.needs_image ? { needsImage: row.needs_image } : {}),
   };
